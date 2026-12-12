@@ -28,7 +28,7 @@ const CLI = path.resolve(HERE, '../packages/faust-mcp/src/cli.js');
 
 function args() {
     const a = process.argv.slice(2);
-    const o = { tasks: TASKS.map((t) => t.id), conditions: ['native', 'kit'], model: 'sonnet', reps: 1, budget: 1.5, timeout: 900 };
+    const o = { tasks: TASKS.map((t) => t.id), conditions: ['native', 'kit'], model: 'claude-sonnet-5-5', reps: 1, budget: 1.5, timeout: 900 };
     for (let i = 0; i < a.length; i++) {
         const v = () => a[++i];
         switch (a[i]) {
@@ -153,7 +153,7 @@ async function main() {
                 process.stderr.write(`${label}: running in ${dir}\n`);
                 const exit = await runClaude(argv, dir, path.join(runDir, 'transcript.jsonl'), o.timeout);
                 const run = { ...summarize(path.join(runDir, 'transcript.jsonl')), exit };
-                if (run.error && /authentication|\b401\b|\/login|credit balance|rate limit/i.test(run.error)) {
+                if (run.error && /API Error|authentication|\/login|credit balance|rate limit/i.test(run.error)) {
                     throw new Error(`${label}: claude could not run, the evaluation stops: ${run.error}`);
                 }
                 const check = await checkFile(task.id, path.join(dir, task.file));

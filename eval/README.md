@@ -33,10 +33,10 @@ probe. [`reference/`](reference/) holds one solution per task that passes every 
 ```sh
 cd packages/faust-mcp && npm install && cd ../..
 node eval/run.js --tasks tremolo --conditions native,kit          # a pilot: 2 runs
-node eval/run.js --conditions bare,native,kit --reps 3 --model sonnet
+node eval/run.js --conditions bare,native,kit --reps 3
 ```
 
-Options: `--tasks a,b`, `--conditions`, `--model` (an alias or a full name), `--reps N`,
+Options: `--tasks a,b`, `--conditions`, `--model` (a full model name, default `claude-sonnet-5-5`; an alias of an old `claude` may name a model the API no longer serves), `--reps N`,
 `--budget USD` (cap per run, default 1.5), `--timeout S` (default 900), `--out DIR`. Each run
 costs model usage: start with a pilot. The evaluation stops at the first run that `claude` cannot
 start (expired login, no credit).

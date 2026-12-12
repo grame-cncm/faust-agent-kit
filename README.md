@@ -4,7 +4,9 @@ Tools so that AI coding agents write correct [Faust](https://faust.grame.fr): co
 exact errors, render offline and measure the sound, draw the block diagram, look up the libraries,
 and skills that say how to write, check and export Faust. One install, no native Faust needed.
 
-> Prototype 0.3.0, by GRAME. Nothing is published yet: see [Open decisions](#open-decisions).
+> Prototype 0.3.0, by GRAME. The npm package `@grame/faust-mcp` is not published yet, so the
+> install commands below do not work yet: see [Try it before publication](#try-it-before-publication)
+> and [Open decisions](#open-decisions).
 
 ## Contents
 
@@ -38,8 +40,11 @@ skills. An agent with a shell can also use the command line directly:
 ## Try it before publication
 
 ```sh
-# needs the @grame/faustprobe checkout next to this repository (../faustprobe)
-cd packages/faust-mcp && npm install && npm test
+# the kit needs @grame/faustprobe (not on npm yet) checked out next to it
+git clone https://github.com/grame-cncm/faustprobe.git
+git clone https://github.com/grame-cncm/faust-agent-kit.git
+(cd faustprobe && npm install)
+cd faust-agent-kit/packages/faust-mcp && npm install && npm test
 node src/cli.js render -e 'import("stdfaust.lib"); process = os.osc(440)*0.5;'
 claude mcp add faust-dev -- node "$PWD/src/cli.js"            # the server, in Claude Code
 claude --plugin-dir ../..                                       # the plugin (its server needs the npm package)
