@@ -16,6 +16,7 @@ and skills that say how to write, check and export Faust. One install, no native
 | [`docs/`](docs/faustprobe-and-faustwasm.md)  | how the measures run on `@grame/faustprobe`, and proposals for faustwasm                                                                                                                                                                                                                                                                                                                          |
 | [`eval/`](eval/)                             | evaluation: Claude Code on five Faust tasks without and with the kit, programs checked by measures                                                                                                                                                                                                                                                                                                |
 | [`.claude-plugin/`](.claude-plugin/)         | Claude Code plugin `faust` (the skills and the MCP server), and the marketplace `grame` that serves it from this repository                                                                                                                                                                                                                                                                       |
+| [`server.json`](server.json)                 | the entry of the server in the [MCP registry](https://registry.modelcontextprotocol.io) (`io.github.grame-cncm/faust`)                                                                                                                                                                                                                                                                            |
 
 ## Install
 
@@ -61,11 +62,28 @@ long-shift time-invariance check of faustprobe).
   `sweep`, `compare` and `probe`; an [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
-- **Next**: run the evaluation; publication in the MCP registry (as `io.github.grame-cncm/faust`,
-  the `mcpName` of the package) and on the marketplace on GitHub; a section in the faustdoc page
-  [Using LLMs](https://faustdoc.grame.fr/manual/llm/).
+- **Next**: run the evaluation; publication in the MCP registry (`server.json` is ready, see
+  [Releasing](#releasing)) and on the marketplace on GitHub. The faustdoc page
+  [Using LLMs](https://faustdoc.grame.fr/manual/llm/#faust-agent-kit) presents the kit.
 - **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
   ([faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp)); a second plugin for faust-rs.
+
+## Releasing
+
+A version number appears in `packages/faust-mcp/package.json`, `server.json` (twice: the entry
+and its npm package), `.claude-plugin/plugin.json` (twice: the plugin and the pinned server), the
+`metadata.version` of each skill, and the README pins (`@grame/faust-mcp@x.y.z`). Change them
+together, then:
+
+```sh
+cd packages/faust-mcp && npm test && npm publish     # the package first: the registry checks it
+cd ../.. && mcp-publisher login github               # once: proves membership of grame-cncm
+mcp-publisher publish                                # the entry of server.json
+```
+
+[`mcp-publisher`](https://github.com/modelcontextprotocol/registry) is the registry's publishing
+tool. The registry accepts the entry only if the npm package of that version carries
+`"mcpName": "io.github.grame-cncm/faust"`.
 
 ## Open decisions
 
