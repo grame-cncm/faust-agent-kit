@@ -12,7 +12,7 @@ and skills that say how to write, check and export Faust. One install, no native
 
 | Path | What it is |
 | :--- | :--- |
-| [`packages/faust-mcp/`](packages/faust-mcp/) | `@grame/faust-mcp`: MCP server and command line on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) and [@grame/faustprobe](docs/faustprobe-and-faustwasm.md) (tools `compile`, `render`, `response`, `sweep`, `compare`, `probe`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`), and `init` to set up a project |
+| [`packages/faust-mcp/`](packages/faust-mcp/) | `@grame/faust-mcp`: MCP server and command line on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) and [@grame/faustprobe](docs/faustprobe-and-faustwasm.md) (tools `compile`, `render`, `response`, `sweep`, `compare`, `probe`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`, `version`), and `init` to set up a project |
 | [`skills/`](skills/) | skills in the open [Agent Skills](https://agentskills.io/specification) format: [`faust-dsp`](skills/faust-dsp/SKILL.md) (the write, compile, render, fix loop, the language essentials, the common mistakes of models), [`faust-libraries`](skills/faust-libraries/SKILL.md) (looking functions up), [`faust-export`](skills/faust-export/SKILL.md) (plugins, applications, firmware, code, web) |
 | [`docs/`](docs/faustprobe-and-faustwasm.md) | how the measures run on `@grame/faustprobe`, and proposals for faustwasm |
 | [`eval/`](eval/) | evaluation: Claude Code on five Faust tasks without and with the kit, programs checked by measures |
@@ -57,10 +57,9 @@ long-shift time-invariance check of faustprobe).
 ## Roadmap
 
 - **0.3** (this version): the measures run on `@grame/faustprobe` (0.2.0, on faustwasm 0.24.1,
-  both from npm); `render` plays notes and
-  chords through the instrument's `effect`, changes controls at given times, reads bargraphs and
-  gives descriptors and BS.1770 loudness; new tools `sweep`, `compare` and `probe`; an
-  [evaluation harness](eval/).
+  both from npm); `render` plays notes and chords through the instrument's `effect`, changes
+  controls at given times, reads bargraphs and gives descriptors and BS.1770 loudness; new tools
+  `sweep`, `compare` and `probe`; an [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
 - **Next**: run the evaluation; publication (npm, the MCP registry, the
