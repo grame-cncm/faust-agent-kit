@@ -1,6 +1,6 @@
 {
   "name": "@grame/faust-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Faust for coding agents: compile, render and measure, draw and look up the libraries of Faust DSP programs, as an MCP server and a command-line tool, with no native install (built on faustwasm).",
   "mcpName": "io.github.grame-cncm/faust",
   "type": "module",
@@ -15,6 +15,7 @@
     "src",
     "data",
     "scripts",
+    "skills",
     "README.md"
   ],
   "engines": {
@@ -22,7 +23,8 @@
   },
   "scripts": {
     "test": "node test/test.js",
-    "update-lib-index": "node scripts/update-lib-index.js"
+    "update-lib-index": "node scripts/update-lib-index.js",
+    "prepack": "node scripts/sync-skills.js"
   },
   "keywords": [
     "faust",

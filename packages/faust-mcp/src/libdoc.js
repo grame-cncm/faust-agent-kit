@@ -51,7 +51,9 @@ export function libModules() {
  * (name first, then summary, usage, tags). Optional filters: module (prefix or file),
  * inputs, outputs (measured or guessed signal counts).
  */
-export function libSearch({ query = '', module, inputs, outputs, limit = 20 }) {
+const COPYLEFT = /^(A?GPL|LGPL-3)/; // what the commercial filter drops (a heuristic, not legal advice)
+
+export function libSearch({ query = '', module, inputs, outputs, commercial = false, limit = 20 }) {
     const idx = loadIndex();
     const q = words(query);
     const mod = module ? String(module).replace(/\.$/, '') : null;
@@ -62,6 +64,7 @@ export function libSearch({ query = '', module, inputs, outputs, limit = 20 }) {
             const ok = s.source.file === mod || s.source.file === `${mod}.lib` || (lib && lib.aliasHints.includes(mod));
             if (!ok) continue;
         }
+        if (commercial && s.license && COPYLEFT.test(s.license) && !/exception/i.test(s.license)) continue;
         const io = ioOf(s);
         if (inputs !== undefined && (!io || io.inputs !== Number(inputs))) continue;
         if (outputs !== undefined && (!io || io.outputs !== Number(outputs))) continue;
@@ -80,6 +83,9 @@ export function libSearch({ query = '', module, inputs, outputs, limit = 20 }) {
         }
         if (q.length && matched < Math.ceil(q.length / 2)) continue;
         score += matched * 2;
+        // the whole query as a phrase, in the name or the summary, comes first
+        const phrase = q.join(' ');
+        if (q.length > 1 && (name === q.join('') || words(s.summary).join(' ').includes(phrase))) score += 8;
         if (s.qualifiedName.startsWith('dm.')) score -= 4; // demos after the functions themselves
         hits.push({ score, s });
     }

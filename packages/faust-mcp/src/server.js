@@ -13,7 +13,8 @@ Loop for writing Faust: write the program, call compile and fix every error, the
 measures: no non-finite samples, peak below 1, expected level, frequency and decay. Before calling a
 library function you are not sure of, call lib_search or lib_symbol: argument order, units and the
 number of input and output signals are given there. Some library functions are GPL or AGPL: lib_symbol
-gives each function's license.`;
+gives each function's license. For a filter or an equalizer, check the curve with response. For language
+questions (syntax, primitives, compiler options, architectures, faust2xxx targets), search the manual with docs.`;
 
 export async function startServer() {
     // stdout carries the protocol: anything printed by a library goes to stderr

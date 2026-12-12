@@ -1,7 +1,12 @@
 // Unit tests: node test/test.js
 import assert from 'assert/strict';
-import { compile, render } from '../src/faust.js';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { compile, render, response, generate_ } from '../src/faust.js';
 import { libSearch, libSymbol } from '../src/libdoc.js';
+import { docs } from '../src/docs.js';
+import { init } from '../src/init.js';
 
 let n = 0;
 const t = async (name, f) => { await f(); n++; console.log('ok', name); };
@@ -52,5 +57,63 @@ await t('library search and symbol', async () => {
     assert.deepEqual(s.io, { inputs: 1, outputs: 1, measured: true });
     assert.match(s.source.code, /lowpass\(N,fc\)/);
     assert.equal((await libSymbol({ name: 'nosuchfunction' })).ok, false);
+});
+await t('response of a lowpass matches faustprobe --freqresp', async () => {
+    // reference: faustprobe lp.dsp --freqresp 8 -n 4800, at 44100 Hz
+    const r = await response({ code: 'import("stdfaust.lib"); process = fi.lowpass(2, hslider("fc",1000,20,20000,1));', sampleRate: 44100, frames: 4800, points: 8 });
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.hz.slice(0, 3), [20, 54.4070914646, 148.006580082]);
+    const want = [-9.4e-7, -3.8e-5, -0.00207, -0.11203, -3.87599, -19.25245, -38.41912, -165.12363];
+    r.outputs[0].mag_db.forEach((m, i) => assert.ok(Math.abs(m - want[i]) < 1e-3, `point ${i}: ${m} vs ${want[i]}`));
+    assert.ok(Math.abs(r.outputs[0].phase[4] - -1.69947) < 1e-4);
+});
+await t('response refuses a nonlinear or time-varying program', async () => {
+    const a = await response({ code: 'import("stdfaust.lib"); process = ma.tanh;' });
+    assert.equal(a.property, 'homogeneity');
+    const b = await response({ code: 'import("stdfaust.lib"); process = *(os.osc(3));' });
+    assert.equal(b.property, 'time_invariance');
+    const c = await response({ code: 'process = 1;' });
+    assert.equal(c.ok, false);
+});
+await t('a smoothed control needs settle frames', async () => {
+    const code = 'import("stdfaust.lib"); process = fi.lowpass(2, hslider("fc",1000,20,20000,1) : si.smoo);';
+    assert.equal((await response({ code, params: { fc: 3000 }, points: 4 })).ok, false);
+    assert.equal((await response({ code, params: { fc: 3000 }, points: 4, settle: 48000 })).ok, true);
+});
+await t('generate Cmajor, refuse an absent backend', async () => {
+    const g = await generate_({ code: 'process = _;', lang: 'cmajor' });
+    assert.match(g.code, /processor mydsp/);
+    assert.equal((await generate_({ code: 'process = _;', lang: 'rust' })).ok, false);
+});
+await t('commercial filter drops GPL functions', async () => {
+    const all = libSearch({ query: 'reverb', limit: 100 }).results;
+    const free = libSearch({ query: 'reverb', limit: 100, commercial: true }).results;
+    assert.ok(all.some((x) => /GPL/.test(x.license || '')));
+    assert.ok(!free.some((x) => /^A?GPL/.test(x.license || '')));
+});
+await t('init writes AGENTS.md, .mcp.json and skills, and is idempotent', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faust-init-'));
+    fs.writeFileSync(path.join(dir, '.mcp.json'), '{"mcpServers":{"other":{"command":"x"}}}');
+    const a = init({ dir });
+    assert.equal(a.ok, true);
+    const conf = JSON.parse(fs.readFileSync(path.join(dir, '.mcp.json'), 'utf8'));
+    assert.ok(conf.mcpServers.other && conf.mcpServers.faust);
+    assert.ok(fs.existsSync(path.join(dir, '.agents/skills/faust-dsp/SKILL.md')));
+    assert.ok(fs.existsSync(path.join(dir, '.claude/skills/faust-export/SKILL.md')));
+    const before = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+    const b = init({ dir });
+    assert.equal(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), before);
+    assert.ok(b.actions.every((x) => /unchanged|kept/.test(x.action)));
+    fs.rmSync(dir, { recursive: true });
+});
+if (process.env.FAUST_MCP_OFFLINE) console.log('skip docs (FAUST_MCP_OFFLINE)');
+else await t('docs: list, search, section (network)', async () => {
+    const l = await docs({});
+    assert.ok(l.sections.some((s) => s.section === 'Manual'));
+    const s = await docs({ query: 'pattern matching', limit: 3 });
+    assert.ok(s.results.some((x) => /Pattern Matching/i.test(x.section)));
+    const p = await docs({ page: 'manual/syntax', section: 'Recursive Composition' });
+    assert.match(p.text, /A~B/);
+    assert.equal((await docs({ page: 'https://example.com/x.md' })).ok, false);
 });
 console.log(`${n} tests passed`);

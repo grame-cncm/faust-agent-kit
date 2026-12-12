@@ -4,8 +4,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { z } from 'zod';
-import { compile, render, diagram, versions, mountIncludeDir } from './faust.js';
+import { compile, render, response, diagram, generate_, versions, mountIncludeDir } from './faust.js';
 import { libSearch, libSymbol, libModules } from './libdoc.js';
+import { docs } from './docs.js';
 
 const source = {
     code: z.string().optional().describe('Faust source code. Give either code or file.'),
@@ -59,6 +60,28 @@ export const tools = [
         run: async (p) => render({ ...p, ...(await program(p)) })
     },
     {
+        name: 'response',
+        title: 'Frequency response of a Faust program',
+        description:
+            'Frequency response of a linear Faust program (filter, equalizer, delay network, reverb), from its impulse response: ' +
+            'magnitude in dB and phase in radians per output at log-spaced frequencies (default 24 from 20 Hz to half the sample rate). ' +
+            'It first checks that the program is linear and time-invariant and refuses one that is not (saturation, modulation, ' +
+            'envelope, smoothed control still moving: give settle frames for si.smoo). Same method as faustprobe --freqresp. ' +
+            'Use it to check a cutoff, a resonance, a slope, an equalizer curve.',
+        input: {
+            ...source,
+            params: z.record(z.string(), z.number()).optional().describe('Control values, e.g. {"fc": 1000}.'),
+            points: z.number().int().min(1).max(2000).optional().describe('Number of frequencies, default 24.'),
+            fmin: z.number().positive().optional().describe('Lowest frequency, default 20 Hz.'),
+            fmax: z.number().positive().optional().describe('Highest frequency, default half the sample rate.'),
+            frames: z.number().int().min(16).max(4800000).optional().describe('Length of the impulse response, default one second.'),
+            settle: z.number().int().min(0).max(4800000).optional().describe('Frames of silence before the impulse, for smoothed controls.'),
+            input: z.number().int().min(0).optional().describe('Input channel that receives the impulse, default 0.'),
+            sampleRate: z.number().int().min(8000).max(384000).optional().describe('Default 48000.')
+        },
+        run: async (p) => response({ ...p, ...(await program(p)) })
+    },
+    {
         name: 'diagram',
         title: 'Draw the block diagram of a Faust program',
         description:
@@ -69,6 +92,20 @@ export const tools = [
             outDir: z.string().optional().describe('Folder for the SVG files, default <name>-svg.')
         },
         run: async (p) => diagram({ ...p, ...(await program(p)) })
+    },
+    {
+        name: 'generate',
+        title: 'Generate code from a Faust program',
+        description:
+            'Generates the code of a Faust program with a backend of the WebAssembly compiler: cmajor (a Cmajor processor) or ' +
+            'wast (WebAssembly text). Other languages (C++, C, Rust, JSFX, LLVM...) need a native faust (faust -lang LANG) ' +
+            'or a faust2xxx script: see the faust-export skill.',
+        input: {
+            ...source,
+            lang: z.enum(['cmajor', 'wast']).optional().describe('Default cmajor.'),
+            outFile: z.string().optional().describe('Write the code to this file instead of returning it.')
+        },
+        run: async (p) => generate_({ ...p, ...(await program(p)) })
     },
     {
         name: 'lib_search',
@@ -82,6 +119,7 @@ export const tools = [
             module: z.string().optional().describe('Prefix or file, e.g. "fi" or "filters.lib".'),
             inputs: z.number().int().min(0).optional(),
             outputs: z.number().int().min(0).optional(),
+            commercial: z.boolean().optional().describe('Drop the functions under a GPL or AGPL license of their own (a heuristic, not legal advice).'),
             limit: z.number().int().min(1).max(100).optional()
         },
         run: async (p) => libSearch(p)
@@ -104,6 +142,25 @@ export const tools = [
         description: 'Lists the modules of the Faust libraries with their prefix (fi, os, re...), number of documented functions and declared license.',
         input: {},
         run: async () => ({ modules: libModules() })
+    },
+    {
+        name: 'docs',
+        title: 'Faust documentation',
+        description:
+            'The Faust documentation in Markdown, from the llms.txt files of faustdoc.grame.fr (manual, tutorials, examples) and ' +
+            'faust.grame.fr (project, tools, community). With query: the best matching sections, with an excerpt. With page ' +
+            '(a URL, or a faustdoc path such as "manual/syntax"): the page, or one section of it, an outline first when long. ' +
+            'With neither: the list of pages. Use it for language features, compiler options, architectures and faust2xxx targets; ' +
+            'use lib_search and lib_symbol for library functions.',
+        input: {
+            query: z.string().optional().describe('Words, e.g. "pattern matching", "soundfile", "faust2juce".'),
+            page: z.string().optional().describe('A page URL or faustdoc path, e.g. "manual/syntax".'),
+            section: z.string().optional().describe('A heading of the page, e.g. "Recursive Composition".'),
+            site: z.enum(['faustdoc', 'faust', 'all']).optional().describe('Where to search or list, default faustdoc.'),
+            limit: z.number().int().min(1).max(20).optional(),
+            maxChars: z.number().int().min(1000).max(200000).optional().describe('Longest text returned, default 30000.')
+        },
+        run: async (p) => docs(p)
     },
     {
         name: 'version',

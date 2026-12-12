@@ -14,7 +14,9 @@ import {
     WavDecoder,
     WavEncoder
 } from '@grame/faustwasm/dist/esm/index.js';
-import { measure, r } from './measure.js';
+import {
+    measure, r, logGrid, transform, tailEnergyFraction, RINGING, shiftFor, CHECKS, expectedFor, USUAL_CAUSE
+} from './measure.js';
 
 export { measure };
 
@@ -253,6 +255,127 @@ export async function render({
         result.wav = path.resolve(wav);
     }
     return result;
+}
+
+/** Renders n frames with a fresh instance: controls set, then the given input channels. */
+async function renderFresh(gen, sampleRate, bufferSize, set, inputs, n) {
+    const proc = await gen.createOfflineProcessor(sampleRate, bufferSize);
+    if (!proc) throw new Error('the offline processor could not be created');
+    for (const p of set) proc.setParamValue(p.address, p.value);
+    return proc.render(inputs, n);
+}
+
+/**
+ * Frequency response of a linear program, from its impulse response, the way faustprobe's
+ * --freqresp computes it: points log-spaced frequencies from fmin to fmax (default 20 Hz to
+ * half the sample rate), magnitude in dB and phase in radians per output. Three more renders
+ * first check that the program is linear and time-invariant; one that is not is refused with
+ * the first frame where the property breaks. settle: frames of silence before the impulse,
+ * for smoothed controls to reach their values.
+ */
+export async function response({
+    code, name = 'dsp', args = '', sampleRate = 48000, frames, points = 24, fmin = 20, fmax,
+    params = {}, settle = 0, input = 0, tolerance, bufferSize = 256
+}) {
+    let gen, meta;
+    try {
+        ({ gen, meta } = await generate(code, name, args));
+    } catch (e) {
+        return failure(e);
+    }
+    if (!meta.inputs) return { ok: false, error: 'the program has no input: a frequency response needs one (render it instead)' };
+    if (input < 0 || input >= meta.inputs) return { ok: false, error: `input ${input} out of range: the program has ${meta.inputs}` };
+    const controls = controlsOf(meta.ui);
+    const { set, unknown } = resolveParams(controls, params);
+    if (unknown.length) return { ok: false, error: `unknown control(s): ${unknown.join(', ')}`, controls: controls.map((c) => c.address) };
+    const n = Math.max(16, Math.round(frames || sampleRate));
+    const top = fmax || sampleRate / 2;
+    const tol = tolerance ?? (/(^|\s)-double(\s|$)/.test(args) ? 1e-9 : 1e-4);
+    const shift = shiftFor(n);
+    const excite = async (taps) => {
+        const total = settle + n;
+        const inputs = Array.from({ length: meta.inputs }, () => new Float32Array(total));
+        for (const [at, amp] of taps) inputs[input][settle + at] = amp;
+        const out = await renderFresh(gen, sampleRate, bufferSize, set, inputs, total);
+        return out.map((ch) => Float64Array.from(ch.subarray(settle)));
+    };
+    const h = await excite([[0, 1]]);
+    let peak = 0;
+    for (const ch of h) for (const v of ch) peak = Math.max(peak, Math.abs(v));
+    const linearity = { shift, tolerance: tol };
+    for (const check of Object.keys(CHECKS)) {
+        const got = await excite(CHECKS[check](shift));
+        let worst = 0, at = -1, out = -1;
+        got.forEach((ch, o) => {
+            const want = expectedFor(check, h[o], shift);
+            for (let k = 0; k < ch.length; k++) {
+                const d = Math.abs(ch[k] - want[k]) / (peak || 1);
+                if (!(d <= worst)) { worst = d; if (at < 0 && d > tol) { at = k; out = o; } }
+            }
+        });
+        linearity[check] = Number.isFinite(worst) ? worst : null;
+        if (at >= 0 || !Number.isFinite(worst)) {
+            return {
+                ok: false,
+                error: `not linear and time-invariant (${check.replace('_', ' ')}), from frame ${at} on output ${out}: an impulse response has no transfer function to give`,
+                property: check, frame: at, output: out, usualCause: USUAL_CAUSE[check], linearity
+            };
+        }
+    }
+    const hz = logGrid(points, fmin, top);
+    const outputs = h.map((ch, o) => {
+        const mag_db = [], phase = [];
+        for (const f of hz) {
+            const [re, im] = transform(ch, (2 * Math.PI * f) / sampleRate);
+            const m = Math.hypot(re, im);
+            mag_db.push(m > 0 ? r(20 * Math.log10(m), 4) : null);
+            phase.push(r(Math.atan2(im, re), 5));
+        }
+        let pk = 0;
+        for (const v of ch) pk = Math.max(pk, Math.abs(v));
+        const tail = tailEnergyFraction(ch);
+        return { output: o, peak: r(pk), mag_db, phase, tail_energy_fraction: tail, ringing: tail !== null && tail > RINGING };
+    });
+    return {
+        ok: true, name: meta.name, sampleRate, frames: n, settle, input, params: set,
+        hz, linearity, outputs,
+        note: outputs.some((o) => o.ringing) ? 'still ringing at the end of the window: raise frames' : undefined
+    };
+}
+
+/** Backends compiled into the libfaust of faustwasm (the others need a native faust). */
+export const GENERATE_LANGS = { cmajor: '.cmajor', wast: '.wast' };
+
+/**
+ * Generates the code of a program for a backend of the WebAssembly libfaust (cmajor, wast),
+ * returned as text and written to outFile when given.
+ */
+export async function generate_({ code, name = 'dsp', args = '', lang = 'cmajor', outFile }) {
+    if (!GENERATE_LANGS[lang]) {
+        return {
+            ok: false,
+            error: `-lang ${lang} is not built into the WebAssembly compiler of faustwasm (available: ${Object.keys(GENERATE_LANGS).join(', ')}); use a native faust (faust -lang ${lang}) or the remote compilation service`
+        };
+    }
+    const compiler = await getCompiler();
+    const mod = await getModule();
+    const tmp = `/gen-${process.pid}-${Date.now()}${GENERATE_LANGS[lang]}`;
+    try {
+        if (!compiler.generateAuxFiles(name, code, `-lang ${lang} -o ${tmp} ${args}`.trim())) {
+            return { ok: false, error: compiler.getErrorMessage ? compiler.getErrorMessage() : 'generation failed' };
+        }
+    } catch (e) {
+        return failure(e);
+    }
+    const text = new TextDecoder().decode(mod.FS.readFile(tmp));
+    mod.FS.unlink(tmp);
+    const res = { ok: true, lang, bytes: text.length };
+    if (outFile) {
+        fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+        fs.writeFileSync(outFile, text);
+        res.file = path.resolve(outFile);
+    } else res.code = text;
+    return res;
 }
 
 /** Writes the block diagrams of a program (SVG) into outDir. */

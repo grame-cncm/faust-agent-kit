@@ -5,7 +5,7 @@ license: LGPL-2.1-or-later
 compatibility: Needs Node.js 18 or later, for the faust-mcp tools (MCP server or npx command line); no native Faust install.
 metadata:
   author: GRAME-CNCM
-  version: "0.1.0"
+  version: "0.2.0"
   homepage: https://faust.grame.fr
 ---
 
@@ -19,17 +19,19 @@ unstable). The tools below catch all three. Never hand over Faust code that was 
 
 ## The tools
 
-With the `faust` MCP server, call its tools: `compile`, `render`, `diagram`, `lib_search`,
-`lib_symbol`, `lib_modules`. Without it, use the same tools from the shell (JSON on stdout,
-exit status 1 on failure):
+With the `faust` MCP server, call its tools: `compile`, `render`, `response`, `diagram`,
+`generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`. Without it, use the same tools
+from the shell (JSON on stdout, exit status 1 on failure):
 
 ```sh
 npx -y @grame/faust-mcp compile prog.dsp
 npx -y @grame/faust-mcp render prog.dsp --param freq=220 --param gate=1 --seconds 1
 npx -y @grame/faust-mcp render effect.dsp --input noise        # or impulse, sine:1000, in.wav
+npx -y @grame/faust-mcp response eq.dsp --param gain=6 --points 12   # frequency response
 npx -y @grame/faust-mcp lib-search butterworth lowpass
 npx -y @grame/faust-mcp lib-symbol fi.lowpass
 npx -y @grame/faust-mcp diagram prog.dsp --out prog-svg
+npx -y @grame/faust-mcp docs pattern matching                  # the manual
 ```
 
 `-e 'CODE'` gives a program inline, `-` reads it from stdin. The compiler is the one of the Faust
@@ -49,6 +51,10 @@ IDE (WebAssembly), with the same libraries; files next to a `.dsp` (its own `.li
    - `rmsDb` is a sensible level, not silence (`peak` 0) nor a constant (`dc` close to `peak`);
    - `dominantHz` and `centroidHz` fit the expected pitch or filter cutoff;
    - `lastAboveMinus60dBSec` fits the expected decay (envelope release, reverb time).
+   
+   Filter, equalizer, crossover: check the curve with `response` (magnitude in dB, phase) at a
+   few settings. It refuses a program that is not linear and time-invariant, and says why; a
+   control smoothed with `si.smoo` needs `settle` frames (say 48000) to reach its value first.
 5. **Fix and repeat** until the measures are right. Render the extreme settings of the controls
    too (minimum and maximum of each slider): instability often hides there.
 
@@ -119,6 +125,10 @@ carry their own license, including GPL and AGPL
 or commercial product, check its license.
 
 ## More
+
+- Language questions: the `docs` tool searches the manual (`docs pattern matching`, `docs
+  soundfile`); library functions: the `faust-libraries` skill; exporting a plugin, an application
+  or firmware: the `faust-export` skill.
 
 - Documentation for agents: <https://faustdoc.grame.fr/llms.txt>, <https://faust.grame.fr/llms.txt>
 - Language manual: <https://faustdoc.grame.fr/manual/syntax/>

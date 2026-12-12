@@ -3,3 +3,4 @@ node_modules/
 *-svg/
 *.wav
 .DS_Store
+packages/faust-mcp/skills/
