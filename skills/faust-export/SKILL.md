@@ -1,7 +1,7 @@
 ---
 name: faust-export
 description: Turn a Faust DSP program into something that runs - a plugin (VST, AU, CLAP, LV2, JUCE), a standalone application, a Max, Pd, SuperCollider, VCV Rack or Csound object, embedded firmware (Daisy, Teensy, ESP32, Bela, Raspberry Pi), a web page or Web Audio node, or code in C++, C, Rust, Cmajor and other languages - with the faust2xxx scripts, the -lang backends of the compiler, the remote compilation service or faustwasm. Use it whenever a Faust program has to be exported, built, deployed or embedded, or when choosing how to ship it.
-license: LGPL-2.1-or-later
+license: MIT
 compatibility: The faust-mcp tools need Node.js 18 or later; native targets need a Faust installation (faust and its faust2xxx scripts) and the SDK of the target, or the remote compilation service.
 metadata:
   author: GRAME-CNCM

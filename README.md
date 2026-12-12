@@ -74,5 +74,11 @@ long-shift time-invariance check of faustprobe).
 - Names: `@grame/faust-mcp` for the package, `faust` for the plugin, `grame` for the marketplace,
   `io.github.grame-cncm/faust` for the MCP registry.
 - Who publishes with the `@grame` npm account, and who maintains the kit.
-- The license of the kit (LGPL-2.1-or-later is a placeholder) and of the library index it ships.
 - What becomes of faust-mcp and faustbrowser-mcp: modules of the kit, or separate real-time servers.
+
+## License
+
+MIT: see [LICENSE](LICENSE). The library index shipped in `packages/faust-mcp/data/faust-doc/` is
+extracted from the documentation of the [Faust libraries](https://github.com/grame-cncm/faustlibraries),
+whose functions keep their own licenses; [faustwasm](https://github.com/grame-cncm/faustwasm), on
+which the tools run, is LGPL-2.1.

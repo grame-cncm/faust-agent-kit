@@ -1,7 +1,7 @@
 ---
 name: faust-libraries
 description: Find and use the functions of the Faust standard libraries (stdfaust.lib - fi. filters, os. oscillators, de. delays, re. reverbs, en. envelopes, ef. effects, co. compressors, ve. virtual analog, pm. physical models, aa. antialiasing, ho. ambisonics, ba., si., ma. ...) by looking them up with the lib_search and lib_symbol tools instead of recalling them - argument order, units, number of input and output signals measured by the compiler, runnable test code, source, and per-function license (some are GPL or AGPL). Use it whenever Faust code calls a library function, to check a signature or a signal count, to find an example, to answer "is there a function for X in the Faust libraries?", or to check whether a function may go into a commercial or closed-source product.
-license: LGPL-2.1-or-later
+license: MIT
 compatibility: Needs Node.js 18 or later, for the faust-mcp tools (MCP server or npx command line).
 metadata:
   author: GRAME-CNCM

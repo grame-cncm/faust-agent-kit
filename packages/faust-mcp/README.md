@@ -154,6 +154,8 @@ node test/bench.js path/to/folder/of/dsp   # compile and render every .dsp of a 
 
 ## License
 
-LGPL-2.1-or-later (to be confirmed). `mcpName` (`io.github.grame-cncm/faust`) is a placeholder for
+MIT: see [LICENSE](../../LICENSE). The library index in `data/faust-doc/` is extracted from the
+documentation of the [Faust libraries](https://github.com/grame-cncm/faustlibraries), whose functions
+keep their own licenses (`lib_symbol` gives each one); faustwasm is LGPL-2.1. `mcpName` (`io.github.grame-cncm/faust`) is a placeholder for
 the [MCP registry](https://modelcontextprotocol.io/registry/quickstart) entry, to be fixed before
 the first npm publication.

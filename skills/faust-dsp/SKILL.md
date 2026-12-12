@@ -1,7 +1,7 @@
 ---
 name: faust-dsp
 description: Write, fix and check Faust DSP programs (.dsp files, the Faust audio language of GRAME) with the Faust tools of this kit instead of from memory - compile to get the exact error and the inputs, outputs and controls, render offline to measure level, NaN, clipping, frequency, decay and loudness (notes and chords for an instrument), check a filter's curve, sweep a control, compare two versions sample by sample, look up library functions (fi., os., re., en., de., ba., ve., pm., ...) for their arguments, signal counts and license, draw block diagrams. Use it whenever Faust code is written or changed - an effect, a synthesizer, a filter, a physical model, a plugin or web audio DSP - or when a .dsp file does not compile, is silent, clips or blows up.
-license: LGPL-2.1-or-later
+license: MIT
 compatibility: Needs Node.js 18 or later, for the faust-mcp tools (MCP server or npx command line); no native Faust install.
 metadata:
   author: GRAME-CNCM

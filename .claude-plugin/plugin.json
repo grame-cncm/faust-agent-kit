@@ -8,7 +8,7 @@
   },
   "homepage": "https://faust.grame.fr",
   "repository": "https://github.com/grame-cncm/faust-agent-kit",
-  "license": "LGPL-2.1-or-later",
+  "license": "MIT",
   "keywords": [
     "faust",
     "dsp",
