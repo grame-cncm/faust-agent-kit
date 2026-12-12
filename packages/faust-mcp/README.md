@@ -129,8 +129,6 @@ FAUSTLIBRARIES=~/src/faustlibraries npm run update-lib-index
 
 ## Limits of 0.3.0
 
-- It depends on `@grame/faustprobe` as a sibling checkout (`file:../../../faustprobe`): it cannot
-  be published before faustprobe is.
 - Notes and chords drive the `freq`, `gain` and `gate` controls of the voices; other MIDI
   messages (pitch bend, controllers) are not simulated.
 - `response` checks time invariance with a short shift and two long ones (23.71 % and 41.29 % of

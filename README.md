@@ -40,10 +40,8 @@ skills. An agent with a shell can also use the command line directly:
 ## Try it before publication
 
 ```sh
-# the kit needs @grame/faustprobe (not on npm yet) checked out next to it
-git clone https://github.com/grame-cncm/faustprobe.git
+# @grame/faustprobe and @grame/faustwasm come from npm
 git clone https://github.com/grame-cncm/faust-agent-kit.git
-(cd faustprobe && npm install)
 cd faust-agent-kit/packages/faust-mcp && npm install && npm test
 node src/cli.js render -e 'import("stdfaust.lib"); process = os.osc(440)*0.5;'
 claude mcp add faust-dev -- node "$PWD/src/cli.js"            # the server, in Claude Code
@@ -58,13 +56,14 @@ long-shift time-invariance check of faustprobe).
 
 ## Roadmap
 
-- **0.3** (this version): the measures run on `@grame/faustprobe`; `render` plays notes and
+- **0.3** (this version): the measures run on `@grame/faustprobe` (0.2.0, on faustwasm 0.24.1,
+  both from npm); `render` plays notes and
   chords through the instrument's `effect`, changes controls at given times, reads bargraphs and
   gives descriptors and BS.1770 loudness; new tools `sweep`, `compare` and `probe`; an
   [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
-- **Next**: run the evaluation; publication (npm, after `@grame/faustprobe`, the MCP registry, the
+- **Next**: run the evaluation; publication (npm, the MCP registry, the
   marketplace on GitHub, a section in the faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/)).
 - **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
   ([faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp)); a second plugin for faust-rs.

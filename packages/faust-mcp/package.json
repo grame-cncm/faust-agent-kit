@@ -45,8 +45,8 @@
   },
   "homepage": "https://faust.grame.fr",
   "dependencies": {
-    "@grame/faustprobe": "file:../../../faustprobe",
-    "@grame/faustwasm": "0.23.3",
+    "@grame/faustprobe": "0.2.0",
+    "@grame/faustwasm": "0.24.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   }
