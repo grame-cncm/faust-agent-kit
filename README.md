@@ -9,13 +9,13 @@ and skills that say how to write, check and export Faust. One install, no native
 
 ## Contents
 
-| Path | What it is |
-| :--- | :--- |
-| [`packages/faust-mcp/`](packages/faust-mcp/) | `@grame/faust-mcp`: MCP server and command line on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) and [@grame/faustprobe](docs/faustprobe-and-faustwasm.md) (tools `compile`, `render`, `response`, `sweep`, `compare`, `probe`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`, `version`), and `init` to set up a project |
-| [`skills/`](skills/) | skills in the open [Agent Skills](https://agentskills.io/specification) format: [`faust-dsp`](skills/faust-dsp/SKILL.md) (the write, compile, render, fix loop, the language essentials, the common mistakes of models), [`faust-libraries`](skills/faust-libraries/SKILL.md) (looking functions up), [`faust-export`](skills/faust-export/SKILL.md) (plugins, applications, firmware, code, web) |
-| [`docs/`](docs/faustprobe-and-faustwasm.md) | how the measures run on `@grame/faustprobe`, and proposals for faustwasm |
-| [`eval/`](eval/) | evaluation: Claude Code on five Faust tasks without and with the kit, programs checked by measures |
-| [`.claude-plugin/`](.claude-plugin/) | Claude Code plugin `faust` (the skills and the MCP server), and the marketplace `grame` that serves it from this repository |
+| Path                                         | What it is                                                                                                                                                                                                                                                                                                                                                                                        |
+| :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`packages/faust-mcp/`](packages/faust-mcp/) | `@grame/faust-mcp`: MCP server and command line on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) and [@grame/faustprobe](docs/faustprobe-and-faustwasm.md) (tools `compile`, `render`, `response`, `sweep`, `compare`, `probe`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`, `version`), and `init` to set up a project                                |
+| [`skills/`](skills/)                         | skills in the open [Agent Skills](https://agentskills.io/specification) format: [`faust-dsp`](skills/faust-dsp/SKILL.md) (the write, compile, render, fix loop, the language essentials, the common mistakes of models), [`faust-libraries`](skills/faust-libraries/SKILL.md) (looking functions up), [`faust-export`](skills/faust-export/SKILL.md) (plugins, applications, firmware, code, web) |
+| [`docs/`](docs/faustprobe-and-faustwasm.md)  | how the measures run on `@grame/faustprobe`, and proposals for faustwasm                                                                                                                                                                                                                                                                                                                          |
+| [`eval/`](eval/)                             | evaluation: Claude Code on five Faust tasks without and with the kit, programs checked by measures                                                                                                                                                                                                                                                                                                |
+| [`.claude-plugin/`](.claude-plugin/)         | Claude Code plugin `faust` (the skills and the MCP server), and the marketplace `grame` that serves it from this repository                                                                                                                                                                                                                                                                       |
 
 ## Install
 
@@ -61,16 +61,14 @@ long-shift time-invariance check of faustprobe).
   `sweep`, `compare` and `probe`; an [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
-- **Next**: run the evaluation; publication in the MCP registry and on the marketplace on
-  GitHub; a section in the faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/).
+- **Next**: run the evaluation; publication in the MCP registry (as `io.github.grame-cncm/faust`,
+  the `mcpName` of the package) and on the marketplace on GitHub; a section in the faustdoc page
+  [Using LLMs](https://faustdoc.grame.fr/manual/llm/).
 - **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
   ([faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp)); a second plugin for faust-rs.
 
 ## Open decisions
 
-- Names: `@grame/faust-mcp` for the package, `faust` for the plugin, `grame` for the marketplace,
-  `io.github.grame-cncm/faust` for the MCP registry.
-- Who publishes with the `@grame` npm account, and who maintains the kit.
 - What becomes of faust-mcp and faustbrowser-mcp: modules of the kit, or separate real-time servers.
 
 ## License
