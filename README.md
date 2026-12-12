@@ -46,10 +46,10 @@ claude --plugin-dir ../..                                       # the plugin (it
 ```
 
 On the 42 Faust programs of [audio-dsl-bench](https://github.com/sletz/audio-dsl-bench), all
-compile and render without NaN (`node test/bench.js <dsp folder>`); `response` finds 20 of the 30
+compile and render without NaN (`node test/bench.js <dsp folder>`); `response` finds 19 of the 30
 with inputs linear and time-invariant, and refuses the modulated effects, the saturations and the
-noise gate, each for the right property. One of the 20 is wrong: `svf_mod`, whose 0.5 Hz LFO sits
-at its peak after the half second of `settle`, where a shift of 37 frames does not see it move.
+noise gate, each for the right property (`svf_mod`, a filter swept by a 0.5 Hz LFO, through the
+long-shift time-invariance check of faustprobe).
 
 ## Roadmap
 

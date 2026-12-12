@@ -133,9 +133,8 @@ FAUSTLIBRARIES=~/src/faustlibraries npm run update-lib-index
   be published before faustprobe is.
 - Notes and chords drive the `freq`, `gain` and `gate` controls of the voices; other MIDI
   messages (pitch bend, controllers) are not simulated.
-- `response` checks time invariance with one shift of a few frames, after `settle`: a slow
-  modulation caught at its peak or its trough can pass (on audio-dsl-bench, `svf_mod` and its
-  0.5 Hz LFO after the default half second).
+- `response` checks time invariance with a short shift and two long ones (23.71 % and 41.29 % of
+  the window): a modulation slower than the window, or whose period divides a shift, can still pass.
 - `response` tests linearity with impulses of amplitude 1 and below: a compressor or a gate whose
   threshold they do not reach passes as linear.
 - `generate` has only the backends of the WebAssembly compiler (Cmajor, wast); other languages
