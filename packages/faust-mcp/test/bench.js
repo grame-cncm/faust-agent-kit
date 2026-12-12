@@ -2,7 +2,8 @@
 // Effects get noise as input; controls named gate/trigger are set to 1.
 import * as fs from 'fs';
 import * as path from 'path';
-import { compile, render } from '../src/faust.js';
+import { compile } from '../src/faust.js';
+import { render } from '../src/probe.js';
 
 const dir = process.argv[2];
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.dsp')).sort();
@@ -17,7 +18,7 @@ for (const f of files) {
     if (!c.ok) { rows.push({ f, status: 'compile error', info: c.error.split('\n')[0] }); continue; }
     const params = {};
     for (const k of c.controls) if (/gate|trig/i.test(k.label) && k.kind !== 'hbargraph' && k.kind !== 'vbargraph') params[k.address] = 1;
-    const r = await render({ code, name, params, input: c.inputs ? 'noise' : 'none', seconds: 1 });
+    const r = await render({ code, name, dir: path.resolve(dir), params, input: c.inputs ? 'noise' : 'none', seconds: 1 });
     if (!r.ok) { rows.push({ f, status: 'render error', info: r.error }); continue; }
     const nan = r.channels.reduce((a, ch) => a + ch.nonFinite, 0);
     const peak = Math.max(...r.channels.map((ch) => ch.peak));

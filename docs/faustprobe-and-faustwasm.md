@@ -1,7 +1,7 @@
 # faust-mcp, @grame/faustprobe and faustwasm
 
-How the measuring tools of faust-mcp are meant to move to `@grame/faustprobe` (the TypeScript
-port of the faust-rs probe, in progress), and what faustwasm could add for both.
+How the measuring tools of faust-mcp run on `@grame/faustprobe` (the TypeScript port of the
+faust-rs probe), and what faustwasm could add for both.
 
 ## Layers
 
@@ -13,39 +13,33 @@ port of the faust-rs probe, in progress), and what faustwasm could add for both.
 
 Analysis code stays out of faustwasm, which remains the compile and run base.
 
-## The seam in faust-mcp 0.2
+## The seam in faust-mcp 0.## faust-mcp 0.3 on @grame/faustprobe
 
-- `src/measure.js` holds every measure, with no dependency: per-channel statistics, spectrum,
-  and the frequency response method (transform by direct summation, the three linearity checks,
-  tail energy). It mirrors faustprobe's `--freqresp`.
-- The `response` tool returns the fields of `faustprobe --freqresp --format json`, in snake_case:
-  `hz`, `linearity{homogeneity, time_invariance, superposition, shift, tolerance}`,
-  `outputs[]{output, peak, mag_db, phase, tail_energy_fraction}`. On a lowpass rendered at 44.1 kHz
-  its frequencies, magnitudes and phases equal those of the Rust faustprobe to the precision
-  printed (a unit test checks it).
-- `render` keeps its own camelCase statistics for now (`peakDb`, `nonFinite`...).
+Since 0.3 every measuring tool of faust-mcp runs the probe (`src/probe.js`):
 
-## What faust-mcp needs from the @grame/faustprobe library
+- one `ProbeCompiler`, built on the `FaustCompiler` that faust-mcp already loaded, so libfaust is
+  instantiated once;
+- each tool builds a faustprobe command line and runs it in memory with `runInMemory`: the program
+  is `src/NAME.dsp`, the `.lib` and `.dsp` files of its folder sit beside it, an input `.wav` and a
+  second program are extra files; the probe's JSON output (`--format json`) is the result;
+- `render` adds to the probe's statistics what the probe does not give per channel: levels in dB,
+  clipped samples, the end of the sound, dominant frequency and spectral centroid
+  (`src/measure.js`, computed on the WAV the probe writes in memory);
+- `response` is `--freqresp`, its refusal parsed into `property`, `frame`, `output` and
+  `usualCause`; `sweep` is `--sweep`/`--points` with `--reduce`; `compare` is `--compare` with
+  `--set-a`/`--set-b`; `probe` passes any argument list.
 
-To switch to it without changing the tools:
+So `render` gained scheduled changes (`at`), notes, chords and the `effect` of a polyphonic
+instrument, bargraphs, descriptors and BS.1770 loudness; the frequency response of faust-mcp is
+now the probe's own code instead of a copy of its method.
 
-1. compile once from source and options, with an include folder or virtual files for local
-   `.lib` imports; a reusable factory; the compile error returned or thrown as text, not printed;
-2. render from a plain spec: sample rate, frames, controls by address or label, scheduled changes
-   (`--at`), input as sample arrays (none, impulse, noise, sine, decoded WAV) in the library layer,
-   settle frames; per-channel statistics as plain JSON objects;
-3. frequency response from a spec (points, fmin, fmax, frames, settle, input channel), returning
-   the structure above, and a refusal (property, first frame, usual cause) for a program that is
-   not linear and time-invariant;
-4. descriptors and loudness (BS.1770 integrated, momentary, short-term, LRA, true peak) as plain
-   objects;
-5. polyphonic render: notes and chords, number of voices, the `effect` of the instrument;
-6. double precision (`-double`), which the port already handles by driving the wasm instance.
+The dependency is `"@grame/faustprobe": "file:../../../faustprobe"`, a sibling checkout: the
+package cannot be published before `@grame/faustprobe` is.
 
-Then faust-mcp adds the tools `describe` and `loudness`, and `render` gains `at`, `notes`,
-`bargraphs` and the `effect` of instruments.
+Correction to an earlier note: `ondemand`, `upsampling` and `downsampling` are extensions of the
+faust-rs language, absent from libfaust; that is why faustdoc does not document `ondemand`.
 
-## Proposals for faustwasm and libfaust
+and libfaust
 
 Found while building faust-mcp:
 

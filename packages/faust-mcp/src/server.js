@@ -13,8 +13,11 @@ Loop for writing Faust: write the program, call compile and fix every error, the
 measures: no non-finite samples, peak below 1, expected level, frequency and decay. Before calling a
 library function you are not sure of, call lib_search or lib_symbol: argument order, units and the
 number of input and output signals are given there. Some library functions are GPL or AGPL: lib_symbol
-gives each function's license. For a filter or an equalizer, check the curve with response. For language
-questions (syntax, primitives, compiler options, architectures, faust2xxx targets), search the manual with docs.`;
+gives each function's license. For a filter or an equalizer, check the curve with response. render also
+plays notes and chords on a polyphonic instrument (nvoices), changes controls at given times (at), reads
+bargraphs and gives descriptors (attack, decay, lufs, true-peak...); sweep checks a control over its range;
+compare checks that a new version sounds the same as the old. For language questions (syntax, primitives,
+compiler options, architectures, faust2xxx targets), search the manual with docs.`;
 
 export async function startServer() {
     // stdout carries the protocol: anything printed by a library goes to stderr
@@ -30,7 +33,7 @@ export async function startServer() {
                 title: t.title,
                 description: t.description,
                 inputSchema: t.input,
-                annotations: { readOnlyHint: !['render', 'diagram'].includes(t.name), openWorldHint: false }
+                annotations: { readOnlyHint: !['render', 'diagram', 'generate', 'probe'].includes(t.name), openWorldHint: false }
             },
             async (args) => {
                 try {

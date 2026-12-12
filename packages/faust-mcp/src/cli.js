@@ -9,12 +9,19 @@ const HELP = `faust-mcp: Faust for coding agents (built on faustwasm, no native 
   faust-mcp                          MCP server on stdio (when stdin is not a terminal)
   faust-mcp serve                    MCP server on stdio
   faust-mcp compile FILE|-           compile; errors, io, controls       [--args "..."]
-  faust-mcp render FILE|-            render offline and measure
-        [--param NAME=VALUE]... [--input none|impulse|noise|sine:FREQ|FILE.wav]
-        [--seconds S] [--sr RATE] [--wav OUT.wav] [--samples N]
+  faust-mcp render FILE|-            render offline and measure (faustprobe)
+        [--param NAME=VALUE]... [--input none|impulse[:CH]|noise[:SEED]|dc|sine:HZ|FILE.wav]
+        [--seconds S | --frames N] [--sr RATE] [--skip N] [--double] [--at FRAME NAME=VALUE]...
+        [--nvoices N --note PITCH[:VEL]@ON[..OFF]... --chord P1,P2[:VEL]@ON[..OFF]...]
+        [--describe lufs,true-peak,attack,decay:30,...] [--wav OUT.wav] [--samples N]
   faust-mcp response FILE|-          frequency response of a linear program
         [--param NAME=VALUE]... [--points N] [--fmin HZ] [--fmax HZ] [--frames N] [--settle N]
-        [--input CHANNEL] [--sr RATE]
+        [--input CHANNEL] [--sr RATE] [--double]
+  faust-mcp sweep FILE|-             one render per point, reduced    [--sweep NAME=V1,V2,...]...
+        [--points-file CSV] [--reduce rms|peak|energy|dc|f0|sfdr|thd] [--f0 HZ] + render options
+  faust-mcp compare FILE|- --other FILE2   compare two programs sample by sample
+        [--set-a NAME=V] [--set-b NAME=V] [--tolerance ABS] [--rel-tolerance REL] + render options
+  faust-mcp probe FILE|- -- ARGS...  run the faustprobe command line   [--out DIR]
   faust-mcp generate FILE|-          code for a backend of the wasm compiler  [--lang cmajor|wast] [-o FILE]
   faust-mcp diagram FILE|-           SVG block diagrams                   [--out DIR]
   faust-mcp lib-search WORDS...      search the libraries   [--module fi] [--inputs N] [--outputs N] [--commercial] [--limit N]
@@ -32,8 +39,18 @@ Output: JSON. Exit status 1 when the result has "ok": false.`;
 
 function parse(argv) {
     const pos = [], opt = { params: {} };
+    const assign = (text, flag) => {
+        const i = text.lastIndexOf('=');
+        const k = text.slice(0, i), v = Number(text.slice(i + 1));
+        if (i <= 0 || Number.isNaN(v)) throw new Error(`${flag} wants NAME=NUMBER, got "${text}"`);
+        return [k, v];
+    };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
+        if (a === '--') {
+            opt.args = argv.slice(i + 1);
+            break;
+        }
         const val = () => {
             if (i + 1 >= argv.length) throw new Error(`${a} needs a value`);
             return argv[++i];
@@ -42,13 +59,42 @@ function parse(argv) {
             case '--args': opt.args = val(); break;
             case '-e': case '--code': opt.code = val(); break;
             case '--param': case '-p': {
-                const [k, v] = val().split('=');
-                if (v === undefined || Number.isNaN(Number(v))) throw new Error(`--param wants NAME=NUMBER, got "${argv[i]}"`);
-                opt.params[k] = Number(v);
+                const [k, v] = assign(val(), a);
+                opt.params[k] = v;
                 break;
             }
+            case '--set-a': case '--set-b': {
+                const [k, v] = assign(val(), a);
+                const key = a === '--set-a' ? 'paramsA' : 'paramsB';
+                (opt[key] ||= {})[k] = v;
+                break;
+            }
+            case '--at': {
+                const frame = Number(val());
+                const [k, v] = assign(val(), a);
+                (opt.at ||= []).push({ frame, param: k, value: v });
+                break;
+            }
+            case '--sweep': {
+                const t = val();
+                const i2 = t.indexOf('=');
+                (opt.sweep ||= {})[t.slice(0, i2)] = t.slice(i2 + 1).split(',').map(Number);
+                break;
+            }
+            case '--points-file': opt.points = fs.readFileSync(val(), 'utf8'); break;
+            case '--reduce': opt.reduce = val(); break;
+            case '--f0': opt.f0 = Number(val()); break;
+            case '--other': opt.otherFile = val(); break;
+            case '--tolerance': opt.tolerance = Number(val()); break;
+            case '--rel-tolerance': opt.relTolerance = Number(val()); break;
+            case '--nvoices': opt.nvoices = Number(val()); break;
+            case '--note': (opt.notes ||= []).push(val()); break;
+            case '--chord': (opt.chords ||= []).push(val()); break;
+            case '--describe': opt.describe = val().split(',').filter(Boolean); break;
+            case '--skip': opt.skip = Number(val()); break;
+            case '--double': opt.double = true; break;
             case '--input': opt.input = val(); break;
-            case '--points': opt.points = Number(val()); break;
+            case '--points': opt.points = Number(val()); break; // response
             case '--fmin': opt.fmin = Number(val()); break;
             case '--fmax': opt.fmax = Number(val()); break;
             case '--frames': opt.frames = Number(val()); break;
@@ -107,13 +153,15 @@ async function main() {
     const input = { ...opt };
     if (!Object.keys(input.params).length) delete input.params;
     delete input.help;
-    if (['compile', 'render', 'response', 'diagram', 'generate'].includes(name) && !input.code) {
+    if (['compile', 'render', 'response', 'sweep', 'compare', 'probe', 'diagram', 'generate'].includes(name) && !input.code) {
         const f = pos[0];
         if (!f) throw new Error(`${cmd}: give a .dsp file, "-" for stdin, or -e "CODE"`);
         if (f === '-') input.code = fs.readFileSync(0, 'utf8');
         else input.file = f;
     }
     if (name === 'response' && input.input !== undefined) input.input = Number(input.input);
+    if (name === 'response' && input.points !== undefined) input.points = Number(input.points);
+    if (name === 'probe' && !input.args) throw new Error('probe: give the faustprobe arguments after --, e.g. faust-mcp probe f.dsp -- --check all');
     if (name === 'lib_search') input.query = pos.join(' ');
     if (name === 'lib_symbol') input.name = pos[0];
     if (name === 'docs' && pos.length) input.query = pos.join(' ');

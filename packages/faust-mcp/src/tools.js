@@ -4,7 +4,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { z } from 'zod';
-import { compile, render, response, diagram, generate_, versions, mountIncludeDir } from './faust.js';
+import { compile, diagram, generate_, versions, mountIncludeDir } from './faust.js';
+import { render, response, sweep, compare, probe } from './probe.js';
 import { libSearch, libSymbol, libModules } from './libdoc.js';
 import { docs } from './docs.js';
 
@@ -14,20 +15,36 @@ const source = {
     args: z.string().optional().describe('Extra compiler options, e.g. "-double" or "-ftz 2".')
 };
 
-/** Reads the program from code or file; returns {code, name, args} or throws. */
+/**
+ * Reads the program from code or file; returns {code, name, args, dir} or throws. A file's
+ * folder is mounted in the compiler's file system (-I), for its .lib and .dsp neighbours.
+ */
 async function program({ code, file, args = '', name }) {
     if (!code && !file) throw new Error('give the Faust program as code or file');
     let n = name;
     let a = args || '';
+    let dir = null;
     if (file) {
         code = fs.readFileSync(file, 'utf8');
         n = n || path.basename(file).replace(/\.dsp$/, '');
-        const inc = await mountIncludeDir(path.dirname(path.resolve(file)));
+        dir = path.dirname(path.resolve(file));
+        const inc = await mountIncludeDir(dir);
         if (inc) a = `-I ${inc} ${a}`.trim();
     }
     n = (n || 'dsp').replace(/[^A-Za-z0-9_]/g, '_');
-    return { code, name: n, args: a };
+    return { code, name: n, args: a, dir };
 }
+
+/** The rendering options shared by render, sweep and compare. */
+const rendering = {
+    params: z.record(z.string(), z.number()).optional().describe('Control values before rendering, by path or trailing fragment, e.g. {"freq": 220, "/synth/gate": 1}.'),
+    input: z.string().optional().describe('Input signal: none (default), impulse, impulse:CH, noise (white, full scale), noise:SEED, dc, sine:HZ (full scale), or a .wav path.'),
+    seconds: z.number().positive().max(120).optional().describe('Duration, default 1.'),
+    frames: z.number().int().positive().max(10000000).optional().describe('Duration in frames, instead of seconds.'),
+    sampleRate: z.number().int().min(8000).max(384000).optional().describe('Default 48000.'),
+    skip: z.number().int().min(0).optional().describe('Frames excluded from the measures, at the start.'),
+    double: z.boolean().optional().describe('Compute in double precision (default single, as most targets).')
+};
 
 export const tools = [
     {
@@ -44,16 +61,26 @@ export const tools = [
         name: 'render',
         title: 'Render and measure a Faust program',
         description:
-            'Compiles and renders a Faust program offline, then measures each output channel: peak and RMS (linear and dB), DC offset, ' +
-            'non-finite samples (NaN/Inf), samples above 1, time of the last sample above -60 dB of the peak, dominant frequency and spectral centroid. ' +
-            'Controls are set by address or label before rendering. Input signals: none, impulse (impulse response), noise, sine:FREQ, or a .wav path. ' +
-            'Optionally writes a 32-bit float WAV file. Use it to check that a program makes the expected sound, is stable and does not clip.',
+            'Compiles and renders a Faust program offline (faustprobe), then measures each output: peak and RMS (linear and dB), DC, ' +
+            'non-finite samples (NaN/Inf) and the first one, samples above 1, subnormals, the end of the sound (last sample above -60 dB ' +
+            'of the peak), dominant frequency and spectral centroid; the bargraphs; and on request descriptors: loudness, attack, ' +
+            'decay[:DB], sustain:A..B, centroid, width, lufs, lufs-momentary, lufs-short, lra, sample-peak, true-peak (BS.1770). ' +
+            'Controls are set before rendering and can change at exact times (at). A polyphonic instrument (freq, gain, gate controls) ' +
+            'plays notes and chords with nvoices, through its own effect. Optionally writes a float WAV file. ' +
+            'Use it to check that a program makes the expected sound, is stable and does not clip.',
         input: {
             ...source,
-            params: z.record(z.string(), z.number()).optional().describe('Control values, e.g. {"freq": 220, "/synth/gate": 1}.'),
-            input: z.string().optional().describe('none (default), impulse, noise, sine:FREQ, or a .wav path.'),
-            seconds: z.number().positive().max(60).optional().describe('Duration, default 1.'),
-            sampleRate: z.number().int().min(8000).max(384000).optional().describe('Default 48000.'),
+            ...rendering,
+            at: z.array(z.object({
+                param: z.string(),
+                value: z.number(),
+                time: z.number().min(0).optional().describe('Seconds.'),
+                frame: z.number().int().min(0).optional()
+            })).optional().describe('Control changes during the render, e.g. [{"param": "gate", "value": 0, "time": 0.5}].'),
+            nvoices: z.number().int().min(1).max(64).optional().describe('Render as a polyphonic instrument with N voices.'),
+            notes: z.array(z.string()).optional().describe('Notes "PITCH[:VEL]@ON[..OFF]" in frames, e.g. "60:100@0..24000" (MIDI pitch, velocity 0-127); needs nvoices.'),
+            chords: z.array(z.string()).optional().describe('Chords "P1,P2,...[:VEL]@ON[..OFF]", e.g. "60,64,67@0..48000"; needs nvoices.'),
+            describe: z.array(z.string()).optional().describe('Descriptors, e.g. ["lufs", "true-peak", "attack", "decay:30"].'),
             wav: z.string().optional().describe('Path of a WAV file to write.'),
             keepSamples: z.number().int().min(0).max(1024).optional().describe('Return the first N samples of each channel.')
         },
@@ -63,11 +90,11 @@ export const tools = [
         name: 'response',
         title: 'Frequency response of a Faust program',
         description:
-            'Frequency response of a linear Faust program (filter, equalizer, delay network, reverb), from its impulse response: ' +
-            'magnitude in dB and phase in radians per output at log-spaced frequencies (default 24 from 20 Hz to half the sample rate). ' +
-            'It first checks that the program is linear and time-invariant and refuses one that is not (saturation, modulation, ' +
-            'envelope, smoothed control still moving: give settle frames for si.smoo). Same method as faustprobe --freqresp. ' +
-            'Use it to check a cutoff, a resonance, a slope, an equalizer curve.',
+            'Frequency response of a linear Faust program (filter, equalizer, delay network, reverb), from its impulse response ' +
+            '(faustprobe --freqresp): magnitude in dB and phase in radians per output at log-spaced frequencies (default 24 from ' +
+            '20 Hz to half the sample rate). It first checks that the program is linear and time-invariant and refuses one that is ' +
+            'not, saying which property breaks, where, and the usual cause (saturation, modulation, envelope, a smoothed control ' +
+            'still moving: raise settle). Use it to check a cutoff, a resonance, a slope, an equalizer curve.',
         input: {
             ...source,
             params: z.record(z.string(), z.number()).optional().describe('Control values, e.g. {"fc": 1000}.'),
@@ -75,11 +102,72 @@ export const tools = [
             fmin: z.number().positive().optional().describe('Lowest frequency, default 20 Hz.'),
             fmax: z.number().positive().optional().describe('Highest frequency, default half the sample rate.'),
             frames: z.number().int().min(16).max(4800000).optional().describe('Length of the impulse response, default one second.'),
-            settle: z.number().int().min(0).max(4800000).optional().describe('Frames of silence before the impulse, for smoothed controls.'),
-            input: z.number().int().min(0).optional().describe('Input channel that receives the impulse, default 0.'),
-            sampleRate: z.number().int().min(8000).max(384000).optional().describe('Default 48000.')
+            settle: z.number().int().min(0).max(4800000).optional().describe('Frames of silence before the impulse, for smoothed controls to reach their values; default half a second, 0 for none.'),
+            input: z.number().int().min(0).optional().describe('Input channel that receives the impulse (default: all inputs).'),
+            sampleRate: z.number().int().min(8000).max(384000).optional().describe('Default 48000.'),
+            double: z.boolean().optional().describe('Double precision (tolerance 1e-9 instead of 1e-4).')
         },
         run: async (p) => response({ ...p, ...(await program(p)) })
+    },
+    {
+        name: 'sweep',
+        title: 'Sweep the controls of a Faust program',
+        description:
+            'Renders a Faust program once per point of a sweep (every combination of the given control values) and reduces each ' +
+            'output to one number: rms (default), peak, energy, dc, f0 (fundamental frequency), sfdr or thd (with f0, the fundamental). ' +
+            'Use it to check a control over its range: pitch tracking of a frequency control, gain law, distortion against drive, ' +
+            'stability at the extreme settings.',
+        input: {
+            ...source,
+            ...rendering,
+            sweep: z.record(z.string(), z.array(z.number())).optional().describe('Values per control, e.g. {"freq": [110, 220, 440], "gain": [0.5, 1]}.'),
+            points: z.string().optional().describe('Instead of sweep: CSV text, a header of control paths then one point per line.'),
+            reduce: z.enum(['rms', 'peak', 'energy', 'dc', 'f0', 'sfdr', 'thd']).optional(),
+            f0: z.number().positive().optional().describe('Fundamental of sfdr and thd, in Hz.')
+        },
+        run: async (p) => sweep({ ...p, ...(await program(p)) })
+    },
+    {
+        name: 'compare',
+        title: 'Compare two Faust programs',
+        description:
+            'Renders two Faust programs (or one program with two settings, paramsA and paramsB) with the same input and window, and ' +
+            'compares them sample by sample: whether they agree within the tolerance (default: bit equality), the largest absolute ' +
+            'and relative differences per output, and the first frame beyond the tolerance. Use it after a refactoring or an ' +
+            'optimization that must not change the sound, or to compare a program with a reference version.',
+        input: {
+            ...source,
+            ...rendering,
+            otherCode: z.string().optional().describe('The second program, as code.'),
+            otherFile: z.string().optional().describe('The second program, as a .dsp path.'),
+            paramsA: z.record(z.string(), z.number()).optional().describe('Controls of the first program only.'),
+            paramsB: z.record(z.string(), z.number()).optional().describe('Controls of the second program only.'),
+            tolerance: z.number().min(0).optional().describe('Accepted absolute difference.'),
+            relTolerance: z.number().min(0).optional().describe('Accepted difference relative to the peak.')
+        },
+        run: async (p) => {
+            const a = await program(p);
+            const b = p.otherCode || p.otherFile ? await program({ code: p.otherCode, file: p.otherFile, name: p.otherFile ? undefined : 'other' }) : null;
+            return compare({ ...p, ...a }, b);
+        }
+    },
+    {
+        name: 'probe',
+        title: 'Run faustprobe',
+        description:
+            'Runs the faustprobe command line (the offline probe of Faust programs, ported from faust-rs) on a program, for what the ' +
+            'other tools do not cover: --eval EXPR (probe a sub-expression of the program), --check block|reset|width|determinism|all, ' +
+            '--list-params, --fail-above, per-frame dumps (--format csv, --every N), --ref FILE, --protocol impulse-test... ' +
+            'The program is src/NAME.dsp (write $DSP to place it among the args); files it writes (--out, --svg) go to outDir.',
+        input: {
+            ...source,
+            args: z.array(z.string()).describe('Arguments, e.g. ["--check", "all", "-n", "4800"] or ["--eval", "fi.lowpass(2, 1000)", "--freqresp", "8"].'),
+            outDir: z.string().optional().describe('Folder for the files the probe writes.')
+        },
+        run: async (p) => {
+            const prog = await program({ code: p.code, file: p.file, name: p.name });
+            return probe({ ...prog, args: p.args, outDir: p.outDir });
+        }
     },
     {
         name: 'diagram',

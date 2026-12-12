@@ -5,7 +5,7 @@ license: LGPL-2.1-or-later
 compatibility: The faust-mcp tools need Node.js 18 or later; native targets need a Faust installation (faust and its faust2xxx scripts) and the SDK of the target, or the remote compilation service.
 metadata:
   author: GRAME-CNCM
-  version: "0.2.0"
+  version: "0.3.0"
   homepage: https://faustdoc.grame.fr
 ---
 

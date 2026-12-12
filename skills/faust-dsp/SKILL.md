@@ -1,11 +1,11 @@
 ---
 name: faust-dsp
-description: Write, fix and check Faust DSP programs (.dsp files, the Faust audio language of GRAME) with the Faust tools of this kit instead of from memory - compile to get the exact error and the inputs, outputs and controls, render offline to measure level, NaN, clipping, frequency and decay, look up library functions (fi., os., re., en., de., ba., ve., pm., ...) for their arguments, signal counts and license, draw block diagrams. Use it whenever Faust code is written or changed - an effect, a synthesizer, a filter, a physical model, a plugin or web audio DSP - or when a .dsp file does not compile, is silent, clips or blows up.
+description: Write, fix and check Faust DSP programs (.dsp files, the Faust audio language of GRAME) with the Faust tools of this kit instead of from memory - compile to get the exact error and the inputs, outputs and controls, render offline to measure level, NaN, clipping, frequency, decay and loudness (notes and chords for an instrument), check a filter's curve, sweep a control, compare two versions sample by sample, look up library functions (fi., os., re., en., de., ba., ve., pm., ...) for their arguments, signal counts and license, draw block diagrams. Use it whenever Faust code is written or changed - an effect, a synthesizer, a filter, a physical model, a plugin or web audio DSP - or when a .dsp file does not compile, is silent, clips or blows up.
 license: LGPL-2.1-or-later
 compatibility: Needs Node.js 18 or later, for the faust-mcp tools (MCP server or npx command line); no native Faust install.
 metadata:
   author: GRAME-CNCM
-  version: "0.2.0"
+  version: "0.3.0"
   homepage: https://faust.grame.fr
 ---
 
@@ -19,15 +19,20 @@ unstable). The tools below catch all three. Never hand over Faust code that was 
 
 ## The tools
 
-With the `faust` MCP server, call its tools: `compile`, `render`, `response`, `diagram`,
-`generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`. Without it, use the same tools
-from the shell (JSON on stdout, exit status 1 on failure):
+With the `faust` MCP server, call its tools: `compile`, `render`, `response`, `sweep`,
+`compare`, `probe`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`.
+Without it, use the same tools from the shell (JSON on stdout, exit status 1 on failure):
 
 ```sh
 npx -y @grame/faust-mcp compile prog.dsp
 npx -y @grame/faust-mcp render prog.dsp --param freq=220 --param gate=1 --seconds 1
 npx -y @grame/faust-mcp render effect.dsp --input noise        # or impulse, sine:1000, in.wav
+npx -y @grame/faust-mcp render synth.dsp --nvoices 8 --chord 60,64,67@0..24000 --describe attack,decay:30,lufs
+npx -y @grame/faust-mcp render synth.dsp --param gate=1 --at 24000 gate=0   # a change at a frame
 npx -y @grame/faust-mcp response eq.dsp --param gain=6 --points 12   # frequency response
+npx -y @grame/faust-mcp sweep osc.dsp --sweep freq=110,440,1760 --reduce f0
+npx -y @grame/faust-mcp compare new.dsp --other old.dsp --input noise   # same sound?
+npx -y @grame/faust-mcp probe prog.dsp -- --check all            # the faustprobe command line
 npx -y @grame/faust-mcp lib-search butterworth lowpass
 npx -y @grame/faust-mcp lib-symbol fi.lowpass
 npx -y @grame/faust-mcp diagram prog.dsp --out prog-svg
@@ -50,13 +55,27 @@ IDE (WebAssembly), with the same libraries; files next to a `.dsp` (its own `.li
    - `nonFinite` is 0 (no NaN or Inf), `clipped` is 0 and `peak` is below 1;
    - `rmsDb` is a sensible level, not silence (`peak` 0) nor a constant (`dc` close to `peak`);
    - `dominantHz` and `centroidHz` fit the expected pitch or filter cutoff;
-   - `lastAboveMinus60dBSec` fits the expected decay (envelope release, reverb time).
+   - `lastAboveMinus60dBSec` fits the expected decay (envelope release, reverb time);
+   - `bargraphs` show the last value of each bargraph (a meter, an envelope follower).
+
+   `describe` adds descriptors: `attack`, `decay:30` (seconds to fall 30 dB), `sustain:A..B`,
+   `centroid`, `width` (stereo), `lufs`, `lra`, `true-peak` (EBU R 128). `at` changes a control
+   at a given time (a note-off: `gate` to 0). A polyphonic instrument plays `notes` or `chords`
+   (`"60:100@0..24000"`: MIDI pitch, velocity, on and off frames) with `nvoices`, through its
+   own `effect`.
    
    Filter, equalizer, crossover: check the curve with `response` (magnitude in dB, phase) at a
-   few settings. It refuses a program that is not linear and time-invariant, and says why; a
-   control smoothed with `si.smoo` needs `settle` frames (say 48000) to reach its value first.
+   few settings. It refuses a program that is not linear and time-invariant, and says why. It
+   first renders half a second of silence (`settle`) so that smoothed controls reach their
+   values: raise it for a slower smoothing.
+   A control over its range: `sweep` renders once per value and reduces each output to one
+   number (`rms`, `peak`, `f0` for the pitch, `thd`/`sfdr` with `f0` for distortion).
 5. **Fix and repeat** until the measures are right. Render the extreme settings of the controls
-   too (minimum and maximum of each slider): instability often hides there.
+   too (minimum and maximum of each slider): instability often hides there. After a refactoring
+   or an optimization that must not change the sound, `compare` the new program with the old one
+   (or two settings, `paramsA`/`paramsB`): it says whether they agree and where they first differ.
+   For anything else (probing a sub-expression with `--eval`, `--check block|reset|all`, a dump
+   of samples), `probe` runs the faustprobe command line on the program.
 
 ## Language essentials
 

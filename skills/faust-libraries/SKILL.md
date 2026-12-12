@@ -5,7 +5,7 @@ license: LGPL-2.1-or-later
 compatibility: Needs Node.js 18 or later, for the faust-mcp tools (MCP server or npx command line).
 metadata:
   author: GRAME-CNCM
-  version: "0.2.0"
+  version: "0.3.0"
   homepage: https://faustlibraries.grame.fr
 ---
 

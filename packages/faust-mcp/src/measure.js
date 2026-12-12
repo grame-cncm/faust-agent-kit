@@ -1,5 +1,5 @@
-// Measures of a rendered signal. Kept apart from the compiler code, with no dependency,
-// so that it can move to a probe library shared with the Faust IDE.
+// Measures that faust-mcp adds to faustprobe's statistics: dB levels, clipping, the end of
+// the sound, dominant frequency and spectral centroid of a rendered channel.
 
 function fft(re, im) {
     const n = re.length;
@@ -74,69 +74,3 @@ export function measure(ch, sampleRate, { fromStart = false } = {}) {
     }
     return m;
 }
-
-
-// ------------------------------------------------------------ frequency response
-// Same method and names as faustprobe's --freqresp (faust-rs, and its TypeScript port):
-// the transform of the impulse response evaluated at each frequency by direct summation,
-// after three renders that check the program is linear and time-invariant.
-
-/** N log-spaced frequencies from fmin to fmax. */
-export function logGrid(n, fmin, fmax) {
-    if (n <= 1) return [fmin];
-    const out = [];
-    for (let i = 0; i < n; i++) out.push(+(fmin * Math.pow(fmax / fmin, i / (n - 1))).toPrecision(12));
-    return out;
-}
-
-/** The transform of a response at omega (radians per sample), by Horner's rule. */
-export function transform(h, omega) {
-    const sin = Math.sin(omega), cos = Math.cos(omega);
-    let re = 0, im = 0;
-    for (let k = h.length - 1; k >= 0; k--) {
-        const nre = re * cos + im * sin + h[k];
-        im = im * cos - re * sin;
-        re = nre;
-    }
-    return [re, im];
-}
-
-/** Share of the energy in the last tenth of a response; null when it is silent. */
-export function tailEnergyFraction(h) {
-    let total = 0;
-    for (const v of h) total += v * v;
-    if (total === 0) return null;
-    const tail = Math.max(Math.floor(h.length / 10), 1);
-    let e = 0;
-    for (let i = h.length - tail; i < h.length; i++) e += h[i] * h[i];
-    return e / total;
-}
-
-/** Above this share, the response was cut while still ringing. */
-export const RINGING = 1e-6;
-
-export const shiftFor = (frames) => Math.max(Math.min(37, Math.floor(frames / 4)), 1);
-
-/** Excitation of each linearity check: [frame, amplitude] pairs. */
-export const CHECKS = {
-    homogeneity: () => [[0, -0.5]],
-    time_invariance: (shift) => [[shift, 1]],
-    superposition: () => [[0, 1], [1, 0.5]]
-};
-
-/** What a linear time-invariant program answers to a check, from its impulse response h. */
-export function expectedFor(check, h, shift) {
-    const out = new Float64Array(h.length);
-    for (let k = 0; k < h.length; k++) {
-        out[k] = check === 'homogeneity' ? -0.5 * h[k]
-            : check === 'time_invariance' ? (k >= shift ? h[k - shift] : 0)
-            : h[k] + 0.5 * (k >= 1 ? h[k - 1] : 0);
-    }
-    return out;
-}
-
-export const USUAL_CAUSE = {
-    homogeneity: 'a saturation, a rectifier, a threshold, or an output that does not come from the input',
-    time_invariance: 'a modulation (an LFO on a coefficient, a tremolo), an envelope, a noise source, or a smoothed control still moving (use settle)',
-    superposition: 'a rank-order operation (median, min, max) over neighbouring samples'
-};

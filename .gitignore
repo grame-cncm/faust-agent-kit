@@ -4,3 +4,4 @@ node_modules/
 *.wav
 .DS_Store
 packages/faust-mcp/skills/
+eval/runs/

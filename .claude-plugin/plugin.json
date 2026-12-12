@@ -1,6 +1,6 @@
 {
   "name": "faust",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Faust for coding agents: compile, render and measure, frequency response, Cmajor code, block diagrams, library and manual lookup (MCP server on faustwasm, no native install), and skills for writing, checking and exporting Faust.",
   "author": {
     "name": "GRAME-CNCM",
@@ -22,7 +22,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@grame/faust-mcp@0.2.0"
+        "@grame/faust-mcp@0.3.0"
       ]
     }
   }

@@ -4,15 +4,16 @@ Tools so that AI coding agents write correct [Faust](https://faust.grame.fr): co
 exact errors, render offline and measure the sound, draw the block diagram, look up the libraries,
 and skills that say how to write, check and export Faust. One install, no native Faust needed.
 
-> Prototype 0.2.0, by GRAME. Nothing is published yet: see [Open decisions](#open-decisions).
+> Prototype 0.3.0, by GRAME. Nothing is published yet: see [Open decisions](#open-decisions).
 
 ## Contents
 
 | Path | What it is |
 | :--- | :--- |
-| [`packages/faust-mcp/`](packages/faust-mcp/) | `@grame/faust-mcp`: MCP server and command line on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) (tools `compile`, `render`, `response`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`), and `init` to set up a project |
+| [`packages/faust-mcp/`](packages/faust-mcp/) | `@grame/faust-mcp`: MCP server and command line on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) and [@grame/faustprobe](docs/faustprobe-and-faustwasm.md) (tools `compile`, `render`, `response`, `sweep`, `compare`, `probe`, `diagram`, `generate`, `lib_search`, `lib_symbol`, `lib_modules`, `docs`), and `init` to set up a project |
 | [`skills/`](skills/) | skills in the open [Agent Skills](https://agentskills.io/specification) format: [`faust-dsp`](skills/faust-dsp/SKILL.md) (the write, compile, render, fix loop, the language essentials, the common mistakes of models), [`faust-libraries`](skills/faust-libraries/SKILL.md) (looking functions up), [`faust-export`](skills/faust-export/SKILL.md) (plugins, applications, firmware, code, web) |
-| [`docs/`](docs/faustprobe-and-faustwasm.md) | how the measures move to `@grame/faustprobe`, and proposals for faustwasm |
+| [`docs/`](docs/faustprobe-and-faustwasm.md) | how the measures run on `@grame/faustprobe`, and proposals for faustwasm |
+| [`eval/`](eval/) | evaluation: Claude Code on five Faust tasks without and with the kit, programs checked by measures |
 | [`.claude-plugin/`](.claude-plugin/) | Claude Code plugin `faust` (the skills and the MCP server), and the marketplace `grame` that serves it from this repository |
 
 ## Install
@@ -28,7 +29,7 @@ and skills that say how to write, check and export Faust. One install, no native
 `AGENTS.md`, the MCP server to `.mcp.json` (and to Cursor's or VS Code's configuration with
 `--clients`), and the skills to `.claude/skills/` and `.agents/skills/`.
 
-**Other agents, by hand**: configure the MCP server `npx -y @grame/faust-mcp@0.2.0` in the client
+**Other agents, by hand**: configure the MCP server `npx -y @grame/faust-mcp@0.3.0` in the client
 (snippets for Claude Desktop, Cursor, VS Code, Codex and Gemini CLI in the
 [package README](packages/faust-mcp/README.md#mcp-server)), and copy `skills/*` where the agent reads
 skills. An agent with a shell can also use the command line directly:
@@ -37,6 +38,7 @@ skills. An agent with a shell can also use the command line directly:
 ## Try it before publication
 
 ```sh
+# needs the @grame/faustprobe checkout next to this repository (../faustprobe)
 cd packages/faust-mcp && npm install && npm test
 node src/cli.js render -e 'import("stdfaust.lib"); process = os.osc(440)*0.5;'
 claude mcp add faust-dev -- node "$PWD/src/cli.js"            # the server, in Claude Code
@@ -44,20 +46,22 @@ claude --plugin-dir ../..                                       # the plugin (it
 ```
 
 On the 42 Faust programs of [audio-dsl-bench](https://github.com/sletz/audio-dsl-bench), all
-compile and render without NaN (`node test/bench.js <dsp folder>`); `response` finds 19 of the 30
+compile and render without NaN (`node test/bench.js <dsp folder>`); `response` finds 20 of the 30
 with inputs linear and time-invariant, and refuses the modulated effects, the saturations and the
-noise gate, each for the right property.
+noise gate, each for the right property. One of the 20 is wrong: `svf_mod`, whose 0.5 Hz LFO sits
+at its peak after the half second of `settle`, where a shift of 37 frames does not see it move.
 
 ## Roadmap
 
-- **0.2** (this version): `response`, `generate`, `docs`, `init`, the skills `faust-libraries`
-  and `faust-export`, a commercial filter for `lib_search`.
-- **Publication**: npm and the MCP registry, the marketplace on GitHub, a section in the faustdoc
-  page [Using LLMs](https://faustdoc.grame.fr/manual/llm/).
-- **Measures**: switch to `@grame/faustprobe`, the TypeScript port of the faust-rs probe, when it
-  is ready: `describe`, `loudness`, scheduled changes, bargraphs, polyphony with the `effect`
-  ([plan](docs/faustprobe-and-faustwasm.md)).
-- **0.3**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
+- **0.3** (this version): the measures run on `@grame/faustprobe`; `render` plays notes and
+  chords through the instrument's `effect`, changes controls at given times, reads bargraphs and
+  gives descriptors and BS.1770 loudness; new tools `sweep`, `compare` and `probe`; an
+  [evaluation harness](eval/).
+- **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
+  a commercial filter for `lib_search`.
+- **Next**: run the evaluation; publication (npm, after `@grame/faustprobe`, the MCP registry, the
+  marketplace on GitHub, a section in the faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/)).
+- **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
   ([faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp)); a second plugin for faust-rs.
 
 ## Open decisions
