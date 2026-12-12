@@ -1,0 +1,16 @@
+{
+  "name": "faust",
+  "version": "0.1.0",
+  "description": "Faust for coding agents: compile, render and measure, draw and look up the libraries of Faust DSP programs (MCP server on faustwasm, no native install), and a skill for writing correct Faust.",
+  "author": { "name": "GRAME-CNCM", "url": "https://faust.grame.fr" },
+  "homepage": "https://faust.grame.fr",
+  "repository": "https://github.com/grame-cncm/faust-agent-kit",
+  "license": "LGPL-2.1-or-later",
+  "keywords": ["faust", "dsp", "audio", "synthesis", "audio-effects", "mcp"],
+  "mcpServers": {
+    "faust": {
+      "command": "npx",
+      "args": ["-y", "@grame/faust-mcp@0.1.0"]
+    }
+  }
+}

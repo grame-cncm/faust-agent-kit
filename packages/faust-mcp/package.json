@@ -1,0 +1,50 @@
+{
+  "name": "@grame/faust-mcp",
+  "version": "0.1.0",
+  "description": "Faust for coding agents: compile, render and measure, draw and look up the libraries of Faust DSP programs, as an MCP server and a command-line tool, with no native install (built on faustwasm).",
+  "mcpName": "io.github.grame-cncm/faust",
+  "type": "module",
+  "bin": {
+    "faust-mcp": "src/cli.js"
+  },
+  "main": "src/faust.js",
+  "exports": {
+    ".": "./src/faust.js"
+  },
+  "files": [
+    "src",
+    "data",
+    "scripts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/test.js",
+    "update-lib-index": "node scripts/update-lib-index.js"
+  },
+  "keywords": [
+    "faust",
+    "dsp",
+    "audio",
+    "mcp",
+    "model-context-protocol",
+    "agent",
+    "llm",
+    "webassembly"
+  ],
+  "author": "GRAME-CNCM <research@grame.fr>",
+  "license": "LGPL-2.1-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/grame-cncm/faust-agent-kit.git",
+    "directory": "packages/faust-mcp"
+  },
+  "homepage": "https://faust.grame.fr",
+  "dependencies": {
+    "@grame/faustwasm": "0.23.3",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

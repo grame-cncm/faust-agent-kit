@@ -1,0 +1,12 @@
+{
+  "name": "grame",
+  "owner": { "name": "GRAME-CNCM", "url": "https://www.grame.fr" },
+  "metadata": { "description": "Faust tools for coding agents, by GRAME." },
+  "plugins": [
+    {
+      "name": "faust",
+      "source": "./",
+      "description": "Compile, render and measure, draw and look up the libraries of Faust DSP programs, and a skill for writing correct Faust."
+    }
+  ]
+}
