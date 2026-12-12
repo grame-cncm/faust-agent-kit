@@ -4,9 +4,8 @@ Tools so that AI coding agents write correct [Faust](https://faust.grame.fr): co
 exact errors, render offline and measure the sound, draw the block diagram, look up the libraries,
 and skills that say how to write, check and export Faust. One install, no native Faust needed.
 
-> Prototype 0.3.0, by GRAME. The npm package `@grame/faust-mcp` is not published yet, so the
-> install commands below do not work yet: see [Try it before publication](#try-it-before-publication)
-> and [Open decisions](#open-decisions).
+> Prototype 0.3.0, by GRAME, on npm as [`@grame/faust-mcp`](https://www.npmjs.com/package/@grame/faust-mcp).
+> Some choices are still open: see [Open decisions](#open-decisions).
 
 ## Contents
 
@@ -37,15 +36,15 @@ and skills that say how to write, check and export Faust. One install, no native
 skills. An agent with a shell can also use the command line directly:
 `npx -y @grame/faust-mcp compile prog.dsp`.
 
-## Try it before publication
+## Work from the sources
 
 ```sh
-# @grame/faustprobe and @grame/faustwasm come from npm
+# the kit from GitHub; @grame/faustprobe and @grame/faustwasm come from npm
 git clone https://github.com/grame-cncm/faust-agent-kit.git
 cd faust-agent-kit/packages/faust-mcp && npm install && npm test
 node src/cli.js render -e 'import("stdfaust.lib"); process = os.osc(440)*0.5;'
 claude mcp add faust-dev -- node "$PWD/src/cli.js"            # the server, in Claude Code
-claude --plugin-dir ../..                                       # the plugin (its server needs the npm package)
+claude --plugin-dir ../..                                       # the plugin (its server is the npm package)
 ```
 
 On the 42 Faust programs of [audio-dsl-bench](https://github.com/sletz/audio-dsl-bench), all
@@ -62,8 +61,8 @@ long-shift time-invariance check of faustprobe).
   `sweep`, `compare` and `probe`; an [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
-- **Next**: run the evaluation; publication (npm, the MCP registry, the
-  marketplace on GitHub, a section in the faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/)).
+- **Next**: run the evaluation; publication in the MCP registry and on the marketplace on
+  GitHub; a section in the faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/).
 - **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
   ([faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp)); a second plugin for faust-rs.
 
