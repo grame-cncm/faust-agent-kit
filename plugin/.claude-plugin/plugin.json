@@ -1,0 +1,14 @@
+{
+  "name": "faust",
+  "version": "0.3.0",
+  "description": "Skills for writing, checking and exporting Faust DSP code (the audio language of GRAME): look library functions up instead of recalling them, compile, render and measure what was written, and turn it into a plugin, an application, firmware or a web page.",
+  "author": {
+    "name": "GRAME-CNCM",
+    "url": "https://faust.grame.fr"
+  },
+  "homepage": "https://faustdoc.grame.fr/manual/llm/#faust-agent-kit",
+  "repository": "https://github.com/grame-cncm/faust-agent-kit",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": ["faust", "dsp", "audio", "synthesis", "audio-effects", "plugins"]
+}

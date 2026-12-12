@@ -18,6 +18,7 @@ and skills that say how to write, check and export Faust. One install, no native
 | [`eval/`](eval/)                             | evaluation: Claude Code on five Faust tasks without and with the kit, programs checked by measures                                                                                                                                                                                                                                                                                                |
 | [`.claude-plugin/`](.claude-plugin/)         | Claude Code plugin `faust` (the skills and the MCP server), and the marketplace `grame` that serves it from this repository                                                                                                                                                                                                                                                                       |
 | [`server.json`](server.json)                 | the entry of the server in the [MCP registry](https://registry.modelcontextprotocol.io) (`io.github.grame-cncm/faust`)                                                                                                                                                                                                                                                                            |
+| [`plugin/`](plugin/)                         | the skills alone, as a plugin for the Claude plugin directory (no MCP server: the directory takes local servers only from verified organizations)                                                                                                                                                                                                                                                 |
 
 ## Install
 
@@ -73,8 +74,11 @@ long-shift time-invariance check of faustprobe).
 
 A version number appears in `packages/faust-mcp/package.json`, `server.json` (twice: the entry
 and its npm package), `.claude-plugin/plugin.json` (twice: the plugin and the pinned server), the
-`metadata.version` of each skill, and the README pins (`@grame/faust-mcp@x.y.z`). Change them
-together, then publish the package and tag the release:
+`metadata.version` of each skill, `plugin/.claude-plugin/plugin.json`, and the README pins
+(`@grame/faust-mcp@x.y.z`). Change them together. The skills are edited in `skills/` only:
+`node packages/faust-mcp/scripts/sync-skills.js` (also run by `npm publish`) copies them into the
+npm package and into `plugin/skills`; commit that copy. Then publish the package and tag the
+release:
 
 ```sh
 cd packages/faust-mcp && npm test && npm publish     # the package first: the registry checks it
