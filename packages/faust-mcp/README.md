@@ -9,7 +9,7 @@ It runs on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm), the Faus
 WebAssembly, with the same libraries as the [Faust IDE](https://faustide.grame.fr): Node.js 18 or
 later is all it needs, with no native Faust install.
 
-> Prototype (0.3.0), not published yet. Part of the
+> Prototype (0.3.0). Part of the
 > [Faust agent kit](https://github.com/grame-cncm/faust-agent-kit).
 
 ## Tools
