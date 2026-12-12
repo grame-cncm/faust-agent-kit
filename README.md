@@ -4,7 +4,8 @@ Tools so that AI coding agents write correct [Faust](https://faust.grame.fr): co
 exact errors, render offline and measure the sound, draw the block diagram, look up the libraries,
 and skills that say how to write, check and export Faust. One install, no native Faust needed.
 
-> Prototype 0.3.0, by GRAME, on npm as [`@grame/faust-mcp`](https://www.npmjs.com/package/@grame/faust-mcp).
+> Prototype 0.3.0, by GRAME, on npm as [`@grame/faust-mcp`](https://www.npmjs.com/package/@grame/faust-mcp)
+> and in the [MCP registry](https://registry.modelcontextprotocol.io) as `io.github.grame-cncm/faust`.
 > Some choices are still open: see [Open decisions](#open-decisions).
 
 ## Contents
@@ -62,9 +63,9 @@ long-shift time-invariance check of faustprobe).
   `sweep`, `compare` and `probe`; an [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
-- **Next**: run the evaluation; publication in the MCP registry (`server.json` is ready, see
-  [Releasing](#releasing)) and on the marketplace on GitHub. The faustdoc page
-  [Using LLMs](https://faustdoc.grame.fr/manual/llm/#faust-agent-kit) presents the kit.
+- **Published** (0.3.0): npm, the MCP registry, the Claude Code marketplace of this repository; the
+  faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/#faust-agent-kit) presents the kit.
+- **Next**: run the evaluation with harder tasks; the directory of Claude Code plugins.
 - **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser
   ([faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp)); a second plugin for faust-rs.
 
@@ -77,9 +78,13 @@ together, then:
 
 ```sh
 cd packages/faust-mcp && npm test && npm publish     # the package first: the registry checks it
-cd ../.. && mcp-publisher login github               # once: proves membership of grame-cncm
+cd ../.. && mcp-publisher login github --token TOKEN  # a classic token with only read:org
 mcp-publisher publish                                # the entry of server.json
 ```
+
+The interactive `mcp-publisher login github` grants only the personal namespace: it cannot read the
+organization role, and `io.github.grame-cncm/*` needs an Owner of grame-cncm with a token that can
+(a classic token with the `read:org` scope, or publication from GitHub Actions).
 
 [`mcp-publisher`](https://github.com/modelcontextprotocol/registry) is the registry's publishing
 tool. The registry accepts the entry only if the npm package of that version carries
