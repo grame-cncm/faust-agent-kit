@@ -6,9 +6,9 @@
 # then push the tag `vX.Y.Z` or run the workflow by hand. It checks that the tag, server.json
 # and package.json agree and that npm already serves that version with the right mcpName.
 #
-# The job runs in the environment `mcp-registry-publish`: give it a rule that allows only the
-# tags `v*` and, if wanted, a required reviewer (Settings, Environments), so that only an
-# approved release can publish under io.github.grame-cncm.
+# The job runs in the environment `mcp-registry-publish` (Settings, Environments), which allows
+# only the tags `v*` and waits for a required reviewer, because the OIDC login can publish
+# anything under io.github.grame-cncm. See docs/publishing.md.
 
 name: Publish to the MCP registry
 

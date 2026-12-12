@@ -33,10 +33,12 @@ work:
   and that npm already serves that version, then signs in with GitHub OIDC and publishes. It does
   not publish to npm: do that first.
 
-To do once: create the environment `mcp-registry-publish` in the repository settings
-(Settings, Environments), restricted to the tags `v*`, and optionally with a required reviewer.
-Until it exists, GitHub creates it without any protection at the first run, and anyone who can
-push a tag could publish under `io.github.grame-cncm`.
+The OIDC login grants the whole namespace `io.github.grame-cncm/*`, not only this server, to any
+run of the workflow: whoever can push a tag or run it by hand could publish or overwrite any
+`io.github.grame-cncm/...` entry. The job therefore runs in the environment `mcp-registry-publish`
+(Settings, Environments), created on 12 December 2026 with two rules: it runs only for tags
+`v*`, and it waits for a required reviewer (Stéphane Letz; self-review allowed) to approve each
+run in the Actions tab. Add or change reviewers there.
 
 ## Claude plugin directory
 

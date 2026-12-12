@@ -90,9 +90,9 @@ The tag starts [`publish-mcp.yml`](.github/workflows/publish-mcp.yml), which che
 `"mcpName": "io.github.grame-cncm/faust"`, then publishes `server.json` to the
 [MCP registry](https://registry.modelcontextprotocol.io). It signs in with GitHub OIDC, the
 identity of this repository, so it needs no token. It runs in the environment
-`mcp-registry-publish` (Settings, Environments): restrict it to the tags `v*`, and add a required
-reviewer if each publication should wait for an approval. It can also be run by hand (Actions,
-Run workflow).
+`mcp-registry-publish` (Settings, Environments), which allows only the tags `v*` and waits for a
+required reviewer to approve each run (Actions tab), since the OIDC login can publish anything
+under `io.github.grame-cncm`. See [docs/publishing.md](docs/publishing.md).
 
 By hand instead: `mcp-publisher login github --token TOKEN` with a classic token that has only
 the `read:org` scope, then `mcp-publisher publish`. The interactive `mcp-publisher login github`
