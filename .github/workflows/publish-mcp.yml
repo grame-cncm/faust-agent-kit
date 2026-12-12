@@ -1,0 +1,81 @@
+# Publishes server.json to the official MCP registry as io.github.grame-cncm/faust.
+#
+# It authenticates with GitHub OIDC, the identity of this repository, so it needs no token:
+# the interactive `mcp-publisher login github` cannot publish under an organization.
+# It does not publish to npm: publish @grame/faust-mcp first (see Releasing in the README),
+# then push the tag `vX.Y.Z` or run the workflow by hand. It checks that the tag, server.json
+# and package.json agree and that npm already serves that version with the right mcpName.
+#
+# The job runs in the environment `mcp-registry-publish`: give it a rule that allows only the
+# tags `v*` and, if wanted, a required reviewer (Settings, Environments), so that only an
+# approved release can publish under io.github.grame-cncm.
+
+name: Publish to the MCP registry
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: mcp-registry-publish
+    permissions:
+      id-token: write # GitHub OIDC, for mcp-publisher login github-oidc
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.26 # change deliberately, never to releases/latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check the versions
+        run: |
+          set -euo pipefail
+          server=$(jq -r .version server.json)
+          entry=$(jq -r '.packages[0].version' server.json)
+          name=$(jq -r .name server.json)
+          pkg=$(jq -r .version packages/faust-mcp/package.json)
+          mcpname=$(jq -r .mcpName packages/faust-mcp/package.json)
+          echo "server.json $server (package $entry), package.json $pkg, name $name"
+          if [ "$server" != "$entry" ] || [ "$server" != "$pkg" ]; then
+            echo "::error::server.json ($server, package $entry) and package.json ($pkg) disagree"; exit 1
+          fi
+          if [ "$name" != "$mcpname" ]; then
+            echo "::error::server.json names $name, package.json's mcpName is $mcpname"; exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$server" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} is not v$server"; exit 1
+          fi
+          published=$(npm view "@grame/faust-mcp@$server" mcpName 2>/dev/null || true)
+          if [ "$published" != "$name" ]; then
+            echo "::error::@grame/faust-mcp@$server is not on npm with mcpName $name: publish it first"; exit 1
+          fi
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Authenticate to the MCP registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server.json
+        run: ./mcp-publisher publish

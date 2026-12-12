@@ -74,21 +74,26 @@ long-shift time-invariance check of faustprobe).
 A version number appears in `packages/faust-mcp/package.json`, `server.json` (twice: the entry
 and its npm package), `.claude-plugin/plugin.json` (twice: the plugin and the pinned server), the
 `metadata.version` of each skill, and the README pins (`@grame/faust-mcp@x.y.z`). Change them
-together, then:
+together, then publish the package and tag the release:
 
 ```sh
 cd packages/faust-mcp && npm test && npm publish     # the package first: the registry checks it
-cd ../.. && mcp-publisher login github --token TOKEN  # a classic token with only read:org
-mcp-publisher publish                                # the entry of server.json
+git tag vX.Y.Z && git push origin vX.Y.Z             # starts the registry workflow
 ```
 
-The interactive `mcp-publisher login github` grants only the personal namespace: it cannot read the
-organization role, and `io.github.grame-cncm/*` needs an Owner of grame-cncm with a token that can
-(a classic token with the `read:org` scope, or publication from GitHub Actions).
+The tag starts [`publish-mcp.yml`](.github/workflows/publish-mcp.yml), which checks that the tag,
+`server.json` and `package.json` agree and that npm serves that version with
+`"mcpName": "io.github.grame-cncm/faust"`, then publishes `server.json` to the
+[MCP registry](https://registry.modelcontextprotocol.io). It signs in with GitHub OIDC, the
+identity of this repository, so it needs no token. It runs in the environment
+`mcp-registry-publish` (Settings, Environments): restrict it to the tags `v*`, and add a required
+reviewer if each publication should wait for an approval. It can also be run by hand (Actions,
+Run workflow).
 
-[`mcp-publisher`](https://github.com/modelcontextprotocol/registry) is the registry's publishing
-tool. The registry accepts the entry only if the npm package of that version carries
-`"mcpName": "io.github.grame-cncm/faust"`.
+By hand instead: `mcp-publisher login github --token TOKEN` with a classic token that has only
+the `read:org` scope, then `mcp-publisher publish`. The interactive `mcp-publisher login github`
+grants only the personal namespace: it cannot read the role in grame-cncm, and
+`io.github.grame-cncm/*` needs an Owner of the organization.
 
 ## Open decisions
 

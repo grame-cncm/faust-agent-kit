@@ -6,7 +6,7 @@
     {
       "name": "faust",
       "source": "./",
-      "description": "Compile, render and measure, draw and look up the libraries of Faust DSP programs, and a skill for writing correct Faust."
+      "description": "Compile, render and measure, draw and look up the libraries of Faust DSP programs, and skills for writing, checking and exporting Faust."
     }
   ]
 }
