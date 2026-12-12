@@ -5,8 +5,9 @@
 //                    [--budget 1.5] [--timeout 900] [--out eval/runs/NAME]
 //
 // Conditions, each in a fresh folder of the system's temporary directory:
-//   bare    no compiler: the agent writes the file with no way to run it
-//   native  the native faust compiler on the command line (Bash "faust ..." only)
+//   bare    no compiler: file tools only, no Bash
+//   native  the native faust compiler on the command line (Bash "faust ..." only, anything
+//           else refused)
 //   kit     native, plus what `faust-mcp init` sets up: the faust MCP server (this checkout),
 //           AGENTS.md (imported by CLAUDE.md) and the three skills
 // User settings, user skills and other MCP servers are not loaded (--setting-sources project,
@@ -21,6 +22,7 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { TASKS } from './tasks.js';
 import { checkFile } from './check.js';
+import { summary } from './report.js';
 import { init } from '../packages/faust-mcp/src/init.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,10 +55,16 @@ const FILE_TOOLS = ['Read', 'Write', 'Edit', 'Glob', 'Grep'];
 
 /** The folder and the claude arguments of one run. */
 function setup(cond, dir) {
+    // --tools sets the built-in tools that exist at all; under dontAsk, a call that no
+    // --allowedTools rule covers is refused instead of asked (--allowedTools alone only adds)
+    const tools = [...FILE_TOOLS];
     const allowed = [...FILE_TOOLS];
-    const denied = ['WebFetch', 'WebSearch', 'Bash(faustprobe:*)'];
-    const argv = ['--setting-sources', 'project', '--strict-mcp-config'];
-    if (cond !== 'bare') allowed.push('Bash(faust:*)', 'Bash(faust *)');
+    const denied = ['WebFetch', 'WebSearch', 'Bash(faustprobe:*)', 'Bash(faustprobe *)'];
+    const argv = ['--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'dontAsk', '--permission-prompts', 'none'];
+    if (cond !== 'bare') {
+        tools.push('Bash');
+        allowed.push('Bash(faust:*)', 'Bash(faust *)');
+    }
     if (cond === 'kit') {
         init({ dir, clients: ['claude'], skills: ['claude'] });
         // the server of this checkout, not the published package
@@ -64,9 +72,10 @@ function setup(cond, dir) {
         fs.writeFileSync(path.join(dir, '.mcp.json'), JSON.stringify(mcp, null, 2) + '\n');
         fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n');
         argv.push('--mcp-config', path.join(dir, '.mcp.json'));
-        allowed.push('mcp__faust', 'Skill');
+        tools.push('Skill', 'ToolSearch');
+        allowed.push('mcp__faust', 'Skill', 'ToolSearch');
     }
-    argv.push('--allowedTools', allowed.join(','), '--disallowedTools', denied.join(','));
+    argv.push('--tools', tools.join(','), '--allowedTools', allowed.join(','), '--disallowedTools', denied.join(','));
     return argv;
 }
 
@@ -115,26 +124,6 @@ function summarize(transcript) {
     return s;
 }
 
-function table(results, conditions) {
-    const rows = ['| task | ' + conditions.join(' | ') + ' |', '| --- |' + conditions.map(() => ' --- |').join('')];
-    for (const t of [...new Set(results.map((r) => r.task))]) {
-        const cells = conditions.map((c) => {
-            const rs = results.filter((r) => r.task === t && r.condition === c);
-            return rs.map((r) => `${r.check.passed}/${r.check.total}${r.check.ok ? ' ✓' : ''} · ${r.run.turns ?? '?'} turns · $${(r.run.costUsd ?? 0).toFixed(2)}`).join('<br>') || '-';
-        });
-        rows.push(`| ${t} | ${cells.join(' | ')} |`);
-    }
-    const tot = conditions.map((c) => {
-        const rs = results.filter((r) => r.condition === c);
-        const ok = rs.filter((r) => r.check.ok).length;
-        const checks = rs.reduce((n, r) => n + r.check.passed, 0), all = rs.reduce((n, r) => n + r.check.total, 0);
-        const cost = rs.reduce((n, r) => n + (r.run.costUsd || 0), 0);
-        return `${ok}/${rs.length} tasks, ${checks}/${all} checks, $${cost.toFixed(2)}`;
-    });
-    rows.push(`| **all** | ${tot.join(' | ')} |`);
-    return rows.join('\n');
-}
-
 async function main() {
     const o = args();
     fs.mkdirSync(o.out, { recursive: true });
@@ -165,7 +154,7 @@ async function main() {
             }
         }
     }
-    const md = `# Faust agent kit evaluation\n\nModel ${o.model}, ${o.reps} run(s) per task and condition, ${new Date().toISOString().slice(0, 10)}.\n\n${table(results, o.conditions)}\n`;
+    const md = summary(o, results);
     fs.writeFileSync(path.join(o.out, 'summary.md'), md);
     console.log(md);
 }

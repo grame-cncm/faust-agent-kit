@@ -21,7 +21,8 @@ async function basics(prog, { inputs, outputs, controls = [] }) {
 
 /** Magnitudes in dB at the frequencies of a log grid. */
 async function magnitudes(prog, params, fmin, fmax, points) {
-    const r = await response({ ...prog, params, fmin, fmax, points, settle: 9600 });
+    // the default settle (half a second) lets a control smoothed with si.smoo reach its value
+    const r = await response({ ...prog, params, fmin, fmax, points });
     if (!r.ok) return { error: r.error.split('\n').slice(0, 2).join(' ') };
     return { hz: r.hz, db: r.outputs[0].mag_db };
 }
