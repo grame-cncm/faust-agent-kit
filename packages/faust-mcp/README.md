@@ -138,7 +138,7 @@ FAUSTLIBRARIES=~/src/faustlibraries npm run update-lib-index
 - `generate` has only the backends of the WebAssembly compiler (Cmajor, wast); other languages
   need a native faust.
 - `generate` with Cmajor can fail on some calls in a long session: the Cmajor backend of the
-  WebAssembly libfaust (faustwasm 0.24.1) throws `length_error` on some repeated generations
+  WebAssembly libfaust (faustwasm 0.25.1) throws `length_error` on some repeated generations
   (calls 10, 17 and 32 of 60 in one process). A new call works; the fix belongs in libfaust.
 - `docs` needs the network the first time (then a one-day cache, used stale when offline).
 - No real-time playback.

@@ -58,7 +58,7 @@ long-shift time-invariance check of faustprobe).
 
 ## Roadmap
 
-- **0.3** (this version): the measures run on `@grame/faustprobe` (0.2.0, on faustwasm 0.24.1,
+- **0.3** (this version): the measures run on `@grame/faustprobe` (0.2.1, on faustwasm 0.25.1,
   both from npm); `render` plays notes and chords through the instrument's `effect`, changes
   controls at given times, reads bargraphs and gives descriptors and BS.1770 loudness; new tools
   `sweep`, `compare` and `probe`; an [evaluation harness](eval/).

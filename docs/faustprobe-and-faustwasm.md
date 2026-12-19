@@ -33,7 +33,7 @@ So `render` gained scheduled changes (`at`), notes, chords and the `effect` of a
 instrument, bargraphs, descriptors and BS.1770 loudness; the frequency response of faust-mcp is
 now the probe's own code instead of a copy of its method.
 
-The dependencies are `@grame/faustprobe` 0.2.0 and `@grame/faustwasm` 0.24.1, both from npm and
+The dependencies are `@grame/faustprobe` 0.2.1 and `@grame/faustwasm` 0.25.1, both from npm and
 pinned exactly: faustprobe requires that faustwasm, so npm installs one copy, and the
 `FaustCompiler` faust-mcp hands to `ProbeCompiler` is the faustwasm faustprobe renders with.
 
@@ -44,7 +44,7 @@ and libfaust
 
 Found while building faust-mcp:
 
-1. **More backends in the WebAssembly libfaust.** The libfaust of faustwasm 0.24.1 has only the
+1. **More backends in the WebAssembly libfaust.** The libfaust of faustwasm 0.25.1 has only the
    Cmajor and WebAssembly backends: `-lang cpp`, `c`, `rust`, `jsfx`, `codebox`, `julia`,
    `csharp`, `dlang`, `java`, `interp`, `llvm`, `vhdl` and `sdf3` answer "backend is not built".
    With at least C++, C and Rust, an agent (or the Faust IDE) could generate code for any project
@@ -66,9 +66,9 @@ Found while building faust-mcp:
    `--error-format json` in faust-rs).
 6. **The Cmajor backend of libfaust-wasm** throws `length_error` ("basic_string") on some calls
    of `generateAuxFiles` with `-lang cmajor` in one process (calls 10, 17 and 32 of 60, in
-   faustwasm 0.23.3 and 0.24.1), which aborts that generation; the native compiler, one process
-   per call, does not. The fix belongs in libfaust; until it is in faustwasm, the `generate` test
-   of faust-mcp can fail.
+   faustwasm 0.23.3 and 0.24.1, still in 0.25.1 whose libfaust is unchanged), which aborts that
+   generation; the native compiler, one process per call, does not. The fix belongs in libfaust;
+   until it is in faustwasm, the `generate` test of faust-mcp can fail.
 
 ## Found in the Rust faustprobe
 
