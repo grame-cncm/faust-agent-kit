@@ -7,8 +7,8 @@ do with each possible answer.
 
 | Channel | What | Status |
 | :--- | :--- | :--- |
-| npm | `@grame/faust-mcp` 0.3.0 | published |
-| MCP registry | `io.github.grame-cncm/faust` 0.3.0, from [`server.json`](../server.json) | published, active |
+| npm | `@grame/faust-mcp` 0.3.1 | published |
+| MCP registry | `io.github.grame-cncm/faust` 0.3.1, from [`server.json`](../server.json) | published, active |
 | Marketplace of this repository | plugin `faust@grame` (skills and MCP server), [`.claude-plugin/`](../.claude-plugin/) | live: `/plugin marketplace add grame-cncm/faust-agent-kit` |
 | Claude plugin directory | plugin `faust` from [`plugin/`](../plugin/), the three skills only | submitted, refused by directory policy, **appeal pending** |
 | Verified organization | grame-cncm in the Claude plugin directory | **request pending** |
@@ -73,7 +73,7 @@ Faust logo, 1024 px), the license, a README that says what data leaves the machi
 4. **Appeal CASE-6012C2EA** was sent: reason "This isn't a violation". It says that the plugin is
    Markdown only, that `@grame/faust-mcp` is GRAME's own package, compiled to WebAssembly, with no
    network access, run only with the user's approval, that the remote compilation is opt-in, and
-   it offers to pin the commands to `@grame/faust-mcp@0.3.0`.
+   it offers to pin the commands to `@grame/faust-mcp@0.3.1`.
 5. **Verified request CASE-50FEF379** was sent, after proving the domain `grame.fr`: legal name
    "GRAME - Centre national de création musicale", site <https://www.grame.fr>.
 
@@ -102,7 +102,7 @@ passes its checks can go live without selecting Publish, or wait for an Anthropi
 6 hours, connect the Claude GitHub App on the plugin's page.
 
 **The reviewer asks to pin the package, or to remove the download commands.** Pin every command
-of the skills to the published version (`npx -y @grame/faust-mcp@0.3.0 ...`; in `skills/` only),
+of the skills to the published version (`npx -y @grame/faust-mcp@0.3.1 ...`; in `skills/` only),
 run `sync-skills.js`, commit `skills/` and `plugin/skills`, push, and answer on the case page. If
 the directory still refuses, the other way is to replace the command lines by a pointer to the
 package's install instructions (<https://www.npmjs.com/package/@grame/faust-mcp>), keeping the

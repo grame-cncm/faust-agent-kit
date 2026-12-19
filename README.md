@@ -4,7 +4,7 @@ Tools so that AI coding agents write correct [Faust](https://faust.grame.fr): co
 exact errors, render offline and measure the sound, draw the block diagram, look up the libraries,
 and skills that say how to write, check and export Faust. One install, no native Faust needed.
 
-> Prototype 0.3.0, by GRAME, on npm as [`@grame/faust-mcp`](https://www.npmjs.com/package/@grame/faust-mcp)
+> Prototype 0.3.1, by GRAME, on npm as [`@grame/faust-mcp`](https://www.npmjs.com/package/@grame/faust-mcp)
 > and in the [MCP registry](https://registry.modelcontextprotocol.io) as `io.github.grame-cncm/faust`.
 > Some choices are still open: see [Open decisions](#open-decisions).
 
@@ -33,7 +33,7 @@ and skills that say how to write, check and export Faust. One install, no native
 `AGENTS.md`, the MCP server to `.mcp.json` (and to Cursor's or VS Code's configuration with
 `--clients`), and the skills to `.claude/skills/` and `.agents/skills/`.
 
-**Other agents, by hand**: configure the MCP server `npx -y @grame/faust-mcp@0.3.0` in the client
+**Other agents, by hand**: configure the MCP server `npx -y @grame/faust-mcp@0.3.1` in the client
 (snippets for Claude Desktop, Cursor, VS Code, Codex and Gemini CLI in the
 [package README](packages/faust-mcp/README.md#mcp-server)), and copy `skills/*` where the agent reads
 skills. An agent with a shell can also use the command line directly:
@@ -64,7 +64,7 @@ long-shift time-invariance check of faustprobe).
   `sweep`, `compare` and `probe`; an [evaluation harness](eval/).
 - **0.2**: `response`, `generate`, `docs`, `init`, the skills `faust-libraries` and `faust-export`,
   a commercial filter for `lib_search`.
-- **Published** (0.3.0): npm, the MCP registry, the Claude Code marketplace of this repository; the
+- **Published** (0.3.1): npm, the MCP registry, the Claude Code marketplace of this repository; the
   faustdoc page [Using LLMs](https://faustdoc.grame.fr/manual/llm/#faust-agent-kit) presents the kit.
 - **Next**: run the evaluation with harder tasks; the directory of Claude Code plugins.
 - **0.4**: real-time playback (from [faust-mcp](https://github.com/sletz/faust-mcp)) and the browser

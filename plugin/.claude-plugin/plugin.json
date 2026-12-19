@@ -1,6 +1,6 @@
 {
   "name": "faust",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Skills for writing, checking and exporting Faust DSP code (the audio language of GRAME): look library functions up instead of recalling them, compile, render and measure what was written, and turn it into a plugin, an application, firmware or a web page.",
   "author": {
     "name": "GRAME-CNCM",

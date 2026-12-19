@@ -9,7 +9,7 @@ It runs on [faustwasm](https://www.npmjs.com/package/@grame/faustwasm), the Faus
 WebAssembly, with the same libraries as the [Faust IDE](https://faustide.grame.fr): Node.js 18 or
 later is all it needs, with no native Faust install.
 
-> Prototype (0.3.0). Part of the
+> Prototype (0.3.1). Part of the
 > [Faust agent kit](https://github.com/grame-cncm/faust-agent-kit).
 
 ## Tools
@@ -84,7 +84,7 @@ documentation of your client):
 **Claude Code**: install the `faust` plugin of the kit (server and skill together), or
 
 ```sh
-claude mcp add faust -- npx -y @grame/faust-mcp@0.3.0
+claude mcp add faust -- npx -y @grame/faust-mcp@0.3.1
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`), **Cursor** (`.cursor/mcp.json`), **Gemini CLI**
@@ -93,7 +93,7 @@ claude mcp add faust -- npx -y @grame/faust-mcp@0.3.0
 ```json
 {
   "mcpServers": {
-    "faust": { "command": "npx", "args": ["-y", "@grame/faust-mcp@0.3.0"] }
+    "faust": { "command": "npx", "args": ["-y", "@grame/faust-mcp@0.3.1"] }
   }
 }
 ```
@@ -103,7 +103,7 @@ claude mcp add faust -- npx -y @grame/faust-mcp@0.3.0
 ```json
 {
   "servers": {
-    "faust": { "type": "stdio", "command": "npx", "args": ["-y", "@grame/faust-mcp@0.3.0"] }
+    "faust": { "type": "stdio", "command": "npx", "args": ["-y", "@grame/faust-mcp@0.3.1"] }
   }
 }
 ```
@@ -113,7 +113,7 @@ claude mcp add faust -- npx -y @grame/faust-mcp@0.3.0
 ```toml
 [mcp_servers.faust]
 command = "npx"
-args = ["-y", "@grame/faust-mcp@0.3.0"]
+args = ["-y", "@grame/faust-mcp@0.3.1"]
 ```
 
 ## Library documentation index
@@ -127,7 +127,7 @@ builder, and a native `faust` to measure the io counts, else they are guessed):
 FAUSTLIBRARIES=~/src/faustlibraries npm run update-lib-index
 ```
 
-## Limits of 0.3.0
+## Limits of 0.3.1
 
 - Notes and chords drive the `freq`, `gain` and `gate` controls of the voices; other MIDI
   messages (pitch bend, controllers) are not simulated.

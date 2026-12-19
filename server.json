@@ -3,7 +3,7 @@
   "name": "io.github.grame-cncm/faust",
   "title": "Faust",
   "description": "Write and check Faust DSP code: compile, render and measure, frequency response, diagrams, libraries",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "websiteUrl": "https://faustdoc.grame.fr/manual/llm/#faust-agent-kit",
   "repository": {
     "url": "https://github.com/grame-cncm/faust-agent-kit",
@@ -15,7 +15,7 @@
     {
       "registryType": "npm",
       "identifier": "@grame/faust-mcp",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "transport": {
         "type": "stdio"
       }

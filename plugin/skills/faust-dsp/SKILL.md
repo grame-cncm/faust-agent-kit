@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Node.js 18 or later, for the faust-mcp tools (MCP server or npx command line); no native Faust install.
 metadata:
   author: GRAME-CNCM
-  version: "0.3.0"
+  version: "0.3.1"
   homepage: https://faust.grame.fr
 ---
 
