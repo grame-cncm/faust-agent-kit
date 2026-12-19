@@ -12,6 +12,14 @@ import { init } from '../src/init.js';
 let n = 0;
 const t = async (name, f) => { await f(); n++; console.log('ok', name); };
 
+// First: after many compilations in one process, the Cmajor backend of the WebAssembly
+// libfaust can throw length_error (docs/faustprobe-and-faustwasm.md, note 6).
+await t('generate Cmajor, refuse an absent backend', async () => {
+    const g = await generate_({ code: 'process = _;', lang: 'cmajor' });
+    assert.match(g.code, /processor mydsp/);
+    assert.equal((await generate_({ code: 'process = _;', lang: 'rust' })).ok, false);
+});
+
 await t('compile reports io and controls', async () => {
     const r = await compile({ code: 'import("stdfaust.lib"); process = os.osc(hslider("freq",440,20,2000,1)) <: _,_;', name: 'x' });
     assert.equal(r.ok, true);
@@ -113,11 +121,6 @@ await t('a smoothed control needs settle frames, half a second by default', asyn
     const code = 'import("stdfaust.lib"); process = fi.lowpass(2, hslider("fc",1000,20,20000,1) : si.smoo);';
     assert.equal((await response({ code, name: 'x', params: { fc: 3000 }, points: 4, settle: 0 })).ok, false);
     assert.equal((await response({ code, name: 'x', params: { fc: 3000 }, points: 4 })).ok, true);  // default settle
-});
-await t('generate Cmajor, refuse an absent backend', async () => {
-    const g = await generate_({ code: 'process = _;', lang: 'cmajor' });
-    assert.match(g.code, /processor mydsp/);
-    assert.equal((await generate_({ code: 'process = _;', lang: 'rust' })).ok, false);
 });
 await t('commercial filter drops GPL functions', async () => {
     const all = libSearch({ query: 'reverb', limit: 100 }).results;

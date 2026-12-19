@@ -68,7 +68,7 @@ Found while building faust-mcp:
    of `generateAuxFiles` with `-lang cmajor` in one process (calls 10, 17 and 32 of 60, in
    faustwasm 0.23.3 and 0.24.1, still in 0.25.1 whose libfaust is unchanged), which aborts that
    generation; the native compiler, one process per call, does not. The fix belongs in libfaust;
-   until it is in faustwasm, the `generate` test of faust-mcp can fail.
+   until it is in faustwasm, the tests of faust-mcp run the `generate` test first.
 
 ## Found in the Rust faustprobe
 
